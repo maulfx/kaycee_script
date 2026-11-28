@@ -1,42 +1,35 @@
 /* ============================================================
-   Kaycee CEP Panel — main.js
+   Kaycee CEP Panel — main.js (Redesign v4 · Tight Wrap)
    ============================================================ */
 
 'use strict';
 
 // Detect Node.js environment in CEP
-var nodeRequire = (typeof window.require === 'function') ? window.require : null;
+var nodeRequire   = (typeof window.require === 'function') ? window.require : null;
 var child_process = nodeRequire ? nodeRequire('child_process') : null;
-var fs = nodeRequire ? nodeRequire('fs') : null;
-var path = nodeRequire ? nodeRequire('path') : null;
-var os = nodeRequire ? nodeRequire('os') : null;
+var fs            = nodeRequire ? nodeRequire('fs') : null;
+var path          = nodeRequire ? nodeRequire('path') : null;
+var os            = nodeRequire ? nodeRequire('os') : null;
 
 // ── CSInterface ──────────────────────────────────────────────
 var csInterface = new CSInterface();
 
-/**
- * Evaluate a JSX expression in the host (After Effects).
- * @param {string}   code     - ExtendScript code to evaluate
- * @param {Function} callback - called with the result string
- */
 function runJSX(code, callback) {
-  csInterface.evalScript(code, function (result) {
+  if (!window.__adobe_cep__) {
     if (typeof callback === 'function') {
-      callback(result);
+      callback(JSON.stringify({ ok: false, error: 'After Effects CEP runtime not attached.' }));
     }
+    return;
+  }
+  csInterface.evalScript(code, function (result) {
+    if (typeof callback === 'function') callback(result);
   });
 }
 
-/**
- * Parse the JSON result returned by every JSX function.
- * Logs errors to the console; returns the parsed object or null.
- */
 function parseResult(result) {
   try {
     var obj = JSON.parse(result);
-    if (!obj.ok) {
-      console.error('[Kaycee] JSX error:', obj.error);
-    }
+    if (!obj.ok) console.error('[Kaycee] JSX error:', obj.error);
     return obj;
   } catch (e) {
     console.error('[Kaycee] Could not parse result:', result);
@@ -44,7 +37,6 @@ function parseResult(result) {
   }
 }
 
-// ── Button helpers ───────────────────────────────────────────
 function btn(id) {
   return document.getElementById(id);
 }
@@ -54,7 +46,15 @@ function onBtn(id, handler) {
   if (el) el.addEventListener('click', handler);
 }
 
-// ── COMPOSITION buttons ──────────────────────────────────────
+// ── Slider Fill Helper ───────────────────────────────────────
+function updateSliderFill(slider) {
+  if (!slider) return;
+  var min = parseFloat(slider.min) || 0;
+  var max = parseFloat(slider.max) || 100;
+  var val = parseFloat(slider.value) || 0;
+  var pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  slider.style.setProperty('--fill-pct', pct + '%');
+}
 
 // ── Pre-Comp Prefix & Custom Name Modal ──────────────────────
 var STORAGE_KEY_PRECOMP_PREFIX = 'kaycee_precomp_prefix';
@@ -69,22 +69,22 @@ function getSavedPrecompPrefix() {
 }
 
 function updatePrecompButtonTooltip() {
-  var precompBtn = document.getElementById('btn-precomp');
+  var precompBtn = btn('btn-precomp');
   if (!precompBtn) return;
   var prefix = getSavedPrecompPrefix().trim();
   if (prefix.length > 0) {
     var lastChar = prefix.charAt(prefix.length - 1);
     var sep = (lastChar === '_' || lastChar === '-') ? '' : ' ';
-    precompBtn.title = 'Pre-Comp (\'' + prefix + sep + '1\', \'' + prefix + sep + '2\'...) | Shift: into one | Ctrl: custom name';
+    precompBtn.title = "Pre-Comp ('" + prefix + sep + "1', '" + prefix + sep + "2'...) | Shift: into one | Ctrl/Right-click: custom name";
   } else {
-    precompBtn.title = 'Pre-Comp (1, 2, 3...) | Shift: into one | Ctrl: custom name';
+    precompBtn.title = 'Pre-Comp (1, 2, 3...) | Shift: into one | Ctrl/Right-click: custom name';
   }
 }
 
 function openPrecompModal(shift) {
   precompPendingShift = !!shift;
-  var modal = document.getElementById('precomp-modal');
-  var input = document.getElementById('modal-precomp-input');
+  var modal = btn('precomp-modal');
+  var input = btn('modal-precomp-input');
   if (!modal || !input) return;
 
   input.value = getSavedPrecompPrefix();
@@ -96,18 +96,15 @@ function openPrecompModal(shift) {
 }
 
 function closePrecompModal() {
-  var modal = document.getElementById('precomp-modal');
+  var modal = btn('precomp-modal');
   if (modal) modal.classList.remove('open');
 }
 
 function savePrecompPrefix(val) {
   var clean = (val || '').trim();
   try {
-    if (clean.length > 0) {
-      localStorage.setItem(STORAGE_KEY_PRECOMP_PREFIX, clean);
-    } else {
-      localStorage.removeItem(STORAGE_KEY_PRECOMP_PREFIX);
-    }
+    if (clean.length > 0) localStorage.setItem(STORAGE_KEY_PRECOMP_PREFIX, clean);
+    else localStorage.removeItem(STORAGE_KEY_PRECOMP_PREFIX);
   } catch (e) {}
   updatePrecompButtonTooltip();
   return clean;
@@ -115,25 +112,18 @@ function savePrecompPrefix(val) {
 
 function initPrecompModal() {
   updatePrecompButtonTooltip();
+  var modal    = btn('precomp-modal');
+  var input    = btn('modal-precomp-input');
+  var btnClose = btn('btn-precomp-modal-close');
+  var btnReset = btn('btn-precomp-modal-reset');
+  var btnApply = btn('btn-precomp-modal-apply');
 
-  var modal = document.getElementById('precomp-modal');
-  var input = document.getElementById('modal-precomp-input');
-  var btnClose = document.getElementById('btn-precomp-modal-close');
-  var btnReset = document.getElementById('btn-precomp-modal-reset');
-  var btnApply = document.getElementById('btn-precomp-modal-apply');
-
-  if (btnClose) {
-    btnClose.addEventListener('click', closePrecompModal);
-  }
-
+  if (btnClose) btnClose.addEventListener('click', closePrecompModal);
   if (modal) {
     modal.addEventListener('click', function (e) {
-      if (e.target === modal) {
-        closePrecompModal();
-      }
+      if (e.target === modal) closePrecompModal();
     });
   }
-
   if (btnReset) {
     btnReset.addEventListener('click', function () {
       savePrecompPrefix('');
@@ -141,36 +131,25 @@ function initPrecompModal() {
       closePrecompModal();
     });
   }
-
   if (btnApply) {
     btnApply.addEventListener('click', function () {
-      var val = input ? input.value : '';
-      var prefix = savePrecompPrefix(val);
+      var prefix = savePrecompPrefix(input ? input.value : '');
       closePrecompModal();
       var shiftStr = precompPendingShift ? 'true' : 'false';
       runJSX('kaycee_preComp(' + shiftStr + ', ' + JSON.stringify(prefix) + ')', parseResult);
     });
   }
-
   if (input) {
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (btnApply) btnApply.click();
-      } else if (e.key === 'Escape') {
-        closePrecompModal();
-      }
+      if (e.key === 'Enter') { e.preventDefault(); if (btnApply) btnApply.click(); }
+      else if (e.key === 'Escape') closePrecompModal();
     });
   }
-
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
-      closePrecompModal();
-    }
+    if (e.key === 'Escape' && modal && modal.classList.contains('open')) closePrecompModal();
   });
 
-  // Handle right-click on Pre-Comp button to open modal as well
-  var precompBtn = document.getElementById('btn-precomp');
+  var precompBtn = btn('btn-precomp');
   if (precompBtn) {
     precompBtn.addEventListener('contextmenu', function (e) {
       e.preventDefault();
@@ -179,318 +158,829 @@ function initPrecompModal() {
   }
 }
 
+// ── Composition & Layer Actions ──────────────────────────────
 onBtn('btn-precomp', function (e) {
-  // If Ctrl (or Cmd) is held, open the custom name popup modal
   if (e.ctrlKey || e.metaKey) {
     e.preventDefault();
     openPrecompModal(e.shiftKey);
     return;
   }
-
-  // Normal click (or Shift click): run Pre-Comp using the saved custom prefix
-  var shift = e.shiftKey ? 'true' : 'false';
+  var shift  = e.shiftKey ? 'true' : 'false';
   var prefix = getSavedPrecompPrefix();
   runJSX('kaycee_preComp(' + shift + ', ' + JSON.stringify(prefix) + ')', parseResult);
 });
 
 onBtn('btn-mt', function (e) {
-  var shift = e.shiftKey ? 'true' : 'false';
-  runJSX('kaycee_motionTile(' + shift + ')', parseResult);
-});
-
-// ── LAYER buttons ────────────────────────────────────────────
-
-onBtn('btn-null', function (e) {
-  var shift = e.shiftKey ? 'true' : 'false';
-  runJSX('kaycee_addNull(' + shift + ')', parseResult);
-});
-
-onBtn('btn-sld', function (e) {
-  var shift = e.shiftKey ? 'true' : 'false';
-  runJSX('kaycee_addSolid(' + shift + ')', parseResult);
-});
-
-onBtn('btn-opacity', function () {
-  var val = parseFloat(document.getElementById('opacity-input').value);
-  if (isNaN(val)) val = 100;
-  val = Math.max(0, Math.min(100, val));
-  runJSX('kaycee_setOpacity(' + val + ')', parseResult);
-});
-
-// Scroll wheel on opacity input
-document.getElementById('opacity-input').addEventListener('wheel', function (e) {
-  e.preventDefault();
-  var cur = parseFloat(this.value);
-  if (isNaN(cur)) cur = 100;
-  var delta = e.deltaY < 0 ? 1 : -1;
-  this.value = Math.max(0, Math.min(100, Math.round(cur + delta)));
-}, { passive: false });
-
-onBtn('btn-fit', function (e) {
-  var shift = e.shiftKey ? 'true' : 'false';
-  runJSX('kaycee_fitToComp(' + shift + ')', parseResult);
+  runJSX('kaycee_motionTile(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
 });
 
 onBtn('btn-trim-remap', function () {
   runJSX('kaycee_trimToLastRemap()', parseResult);
 });
-var dpadMap = {
-  'dpad-tl': [0.0, 0.0],
-  'dpad-tm': [0.5, 0.0],
-  'dpad-tr': [1.0, 0.0],
-  'dpad-ml': [0.0, 0.5],
-  'dpad-mc': [0.5, 0.5],
-  'dpad-mr': [1.0, 0.5],
-  'dpad-bl': [0.0, 1.0],
-  'dpad-bm': [0.5, 1.0],
-  'dpad-br': [1.0, 1.0]
-};
 
-Object.keys(dpadMap).forEach(function (id) {
-  var coords = dpadMap[id];
-  onBtn(id, function () {
-    runJSX('kaycee_dpad(' + coords[0] + ',' + coords[1] + ')', parseResult);
+onBtn('btn-null', function (e) {
+  runJSX('kaycee_addNull(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
+});
+
+onBtn('btn-sld', function (e) {
+  runJSX('kaycee_addSolid(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
+});
+
+onBtn('btn-fit', function (e) {
+  runJSX('kaycee_fitToComp(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
+});
+
+// ── Opacity Sync (Input + Slider + Preset Chips + AE Apply) ──
+var opacityInput  = btn('opacity-input');
+var opacitySlider = btn('opacity-slider');
+
+function syncOpacityUI(val) {
+  var num = Math.max(0, Math.min(100, Math.round(parseFloat(val) || 0)));
+  if (opacityInput)  opacityInput.value = num;
+  if (opacitySlider) {
+    opacitySlider.value = num;
+    updateSliderFill(opacitySlider);
+  }
+  document.querySelectorAll('.opacity-chip').forEach(function (chip) {
+    var cv = parseInt(chip.getAttribute('data-opacity'), 10);
+    if (cv === num) chip.classList.add('active-clear');
+    else chip.classList.remove('active-clear');
+  });
+  return num;
+}
+
+onBtn('btn-opacity', function () {
+  var val = syncOpacityUI(opacityInput ? opacityInput.value : 100);
+  runJSX('kaycee_setOpacity(' + val + ')', parseResult);
+});
+
+if (opacityInput) {
+  opacityInput.addEventListener('input', function () {
+    syncOpacityUI(this.value);
+  });
+  opacityInput.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var cur = parseFloat(this.value);
+    if (isNaN(cur)) cur = 100;
+    var next = syncOpacityUI(cur + (e.deltaY < 0 ? 1 : -1));
+    this.value = next;
+  }, { passive: false });
+}
+
+if (opacitySlider) {
+  updateSliderFill(opacitySlider);
+  opacitySlider.addEventListener('input', function () {
+    syncOpacityUI(this.value);
+  });
+  opacitySlider.addEventListener('change', function () {
+    var val = syncOpacityUI(this.value);
+    runJSX('kaycee_setOpacity(' + val + ')', parseResult);
+  });
+}
+
+document.querySelectorAll('.opacity-chip').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    var val = syncOpacityUI(this.getAttribute('data-opacity'));
+    runJSX('kaycee_setOpacity(' + val + ')', parseResult);
   });
 });
 
-// ── FOOTER buttons ───────────────────────────────────────────
+// ── Anchor D-Pad with Active Highlight & Status Sync ─────────
+var dpadMap = {
+  'dpad-tl': { coords: [0.0, 0.0], label: 'Top Left ↖' },
+  'dpad-tm': { coords: [0.5, 0.0], label: 'Top Mid ↑' },
+  'dpad-tr': { coords: [1.0, 0.0], label: 'Top Right ↗' },
+  'dpad-ml': { coords: [0.0, 0.5], label: 'Mid Left ←' },
+  'dpad-mc': { coords: [0.5, 0.5], label: 'Center ◎' },
+  'dpad-mr': { coords: [1.0, 0.5], label: 'Mid Right →' },
+  'dpad-bl': { coords: [0.0, 1.0], label: 'Bot Left ↙' },
+  'dpad-bm': { coords: [0.5, 1.0], label: 'Bot Mid ↓' },
+  'dpad-br': { coords: [1.0, 1.0], label: 'Bot Right ↘' }
+};
 
-onBtn('btn-trash', function () {
-  runJSX('kaycee_deleteLayers()', parseResult);
+Object.keys(dpadMap).forEach(function (id) {
+  var entry = dpadMap[id];
+  onBtn(id, function () {
+    Object.keys(dpadMap).forEach(function (otherId) {
+      var el = btn(otherId);
+      if (el) {
+        el.classList.remove('center', 'active-clear');
+      }
+    });
+    var clicked = btn(id);
+    if (clicked) clicked.classList.add('center', 'active-clear');
+
+    var badge = btn('anchor-status-badge');
+    var stat  = btn('comp-status-anchor');
+    if (badge) badge.textContent = entry.label;
+    if (stat)  stat.textContent  = entry.label;
+
+    runJSX('kaycee_dpad(' + entry.coords[0] + ',' + entry.coords[1] + ')', parseResult);
+  });
 });
 
-onBtn('btn-shield', function () {
-  runJSX('kaycee_lockLayers()', parseResult);
-});
+// ── Dock Actions (Trash, Lock, Preferences) ──────────────────
+onBtn('btn-trash', function () { runJSX('kaycee_deleteLayers()', parseResult); });
+onBtn('btn-shield', function () { runJSX('kaycee_lockLayers()', parseResult); });
+onBtn('btn-gear', openSettings);
+onBtn('btn-quick-wrap-badge', openSettings);
 
-onBtn('btn-gear', function () {
-  openSettings();
-});
+// ── Settings / Preferences Panel State ───────────────────────
+var settingsPanel = btn('settings-panel');
+var bgLayer       = btn('bg-layer');
+var bgOverlay     = btn('bg-overlay');
 
-// ── Settings panel ───────────────────────────────────────────
+var DEFAULT_WALLPAPER_SRC = 'assets/Anime_Sky.png';
+var DEFAULT_MASCOT_SRC    = 'assets/Columbina.png';
+var DEFAULT_MASCOT_NAME   = 'Columbina.png';
 
-var settingsPanel = document.getElementById('settings-panel');
-var bgLayer       = document.getElementById('bg-layer');
-var bgOverlay     = document.getElementById('bg-overlay');
+var pendingFileDataURL = null;
+var pendingFileType    = null; // 'image' | 'video' | 'cleared' | null (default sky)
+
+var mascotState = {
+  enabled: true,
+  wrapMode: 'tight', // 'tight' | 'behind'
+  scale: 100,
+  opacity: 100,
+  dataURL: null,
+  name: DEFAULT_MASCOT_NAME
+};
 
 function openSettings() {
-  settingsPanel.classList.add('open');
+  if (settingsPanel) settingsPanel.classList.add('open');
   updateCacheStats();
 }
 
 function closeSettings() {
-  settingsPanel.classList.remove('open');
+  if (settingsPanel) settingsPanel.classList.remove('open');
 }
 
 onBtn('btn-settings-close', closeSettings);
 
-// Close settings with Escape key
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && settingsPanel && settingsPanel.classList.contains('open')) {
     closeSettings();
   }
 });
 
-// File picker button triggers hidden file input
+// ── IndexedDB Persistence ────────────────────────────────────
+var DB_NAME    = 'kaycee_db';
+var DB_VERSION = 1;
+var STORE_NAME = 'bg_store';
+var db         = null;
+
+function openDB(onReady, onError) {
+  if (db) { onReady(db); return; }
+  var req = indexedDB.open(DB_NAME, DB_VERSION);
+  req.onupgradeneeded = function (e) {
+    var database = e.target.result;
+    if (!database.objectStoreNames.contains(STORE_NAME)) {
+      database.createObjectStore(STORE_NAME);
+    }
+  };
+  req.onsuccess = function (e) { db = e.target.result; onReady(db); };
+  req.onerror   = function (e) {
+    console.warn('[Kaycee] IndexedDB error:', e.target.error);
+    if (typeof onError === 'function') onError(e.target.error);
+  };
+}
+
+function dbPut(key, value, onDone) {
+  openDB(function (database) {
+    var tx = database.transaction(STORE_NAME, 'readwrite');
+    var req = tx.objectStore(STORE_NAME).put(value, key);
+    req.onsuccess = function () { if (typeof onDone === 'function') onDone(true); };
+    req.onerror   = function () { if (typeof onDone === 'function') onDone(false); };
+  });
+}
+
+function dbGet(key, cb) {
+  openDB(function (database) {
+    var tx = database.transaction(STORE_NAME, 'readonly');
+    var req = tx.objectStore(STORE_NAME).get(key);
+    req.onsuccess = function (e) { cb(e.target.result); };
+    req.onerror   = function () { cb(undefined); };
+  }, function () { cb(undefined); });
+}
+
+function dbDelete(key, onDone) {
+  openDB(function (database) {
+    var tx = database.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(key);
+    tx.oncomplete = function () { if (typeof onDone === 'function') onDone(); };
+  });
+}
+
+// ── Background Media Controls ────────────────────────────────
 onBtn('btn-pick-file', function () {
-  document.getElementById('bg-file-input').click();
+  var inp = btn('bg-file-input');
+  if (inp) inp.click();
 });
 
-// Cache buttons
-onBtn('btn-clear-temp-cache', clearTempCache);
-onBtn('btn-open-temp-folder', openTempFolder);
-
-var pendingFileDataURL = null;
-var pendingFileType    = null; // 'image' | 'video'
-
 function updateBgFileInfo(name, type) {
-  var nameEl = document.getElementById('bg-file-name');
-  var iconEl = document.getElementById('bg-file-icon');
-  if (nameEl) nameEl.textContent = name || 'Default Dark';
+  var nameEl = btn('bg-file-name');
+  var iconEl = btn('bg-file-icon');
+  if (nameEl) nameEl.textContent = name || 'Anime_Sky.png';
   if (iconEl) {
-    if (type === 'video') {
-      iconEl.textContent = '🎬';
-    } else if (type === 'image') {
-      iconEl.textContent = '🖼️';
-    } else {
-      iconEl.textContent = '✨';
-    }
+    if (type === 'video')        iconEl.textContent = '🎬';
+    else if (type === 'cleared') iconEl.textContent = '✨';
+    else                         iconEl.textContent = '🖼️';
   }
 }
 
-document.getElementById('bg-file-input').addEventListener('change', function (e) {
-  var file = e.target.files[0];
-  if (!file) return;
+var bgFileInput = btn('bg-file-input');
+if (bgFileInput) {
+  bgFileInput.addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    pendingFileType = file.type.indexOf('video') === 0 ? 'video' : 'image';
+    updateBgFileInfo(file.name, pendingFileType);
 
-  var isVideo = file.type.indexOf('video') === 0;
-  pendingFileType = isVideo ? 'video' : 'image';
-  updateBgFileInfo(file.name, pendingFileType);
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      pendingFileDataURL = ev.target.result;
+      applyBackground();
+      saveSettings();
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
-  // Read as base64 for both image and video — ensures persistence after AE restart
-  var reader = new FileReader();
-  reader.onload = function (ev) {
-    pendingFileDataURL = ev.target.result;
-    applyBackground();
-    saveSettings();
-  };
-  reader.readAsDataURL(file);
-});
-
-// Clear background button
 onBtn('btn-clear-bg', function () {
   pendingFileDataURL = null;
-  pendingFileType    = null;
-  var fileInput = document.getElementById('bg-file-input');
-  if (fileInput) fileInput.value = '';
-  updateBgFileInfo('Default Dark', null);
+  pendingFileType    = 'cleared';
+  if (bgFileInput) bgFileInput.value = '';
+  updateBgFileInfo('Sky Gradient (Cleared)', 'cleared');
   applyBackground();
   saveSettings();
 });
 
-// Slider fill percentage helper for custom modern progress track
-function updateSliderFill(slider) {
-  if (!slider) return;
-  var min = parseFloat(slider.min) || 0;
-  var max = parseFloat(slider.max) || 100;
-  var val = parseFloat(slider.value) || 0;
-  var pct = ((val - min) / (max - min)) * 100;
-  slider.style.setProperty('--fill-pct', pct + '%');
+function applyBackground() {
+  if (!bgLayer) return;
+  var existingVideo = bgLayer.querySelector('video');
+  if (existingVideo) {
+    existingVideo.pause();
+    bgLayer.removeChild(existingVideo);
+  }
+  bgLayer.classList.remove('has-image');
+  bgLayer.style.backgroundImage = '';
+  bgLayer.style.background      = '';
+
+  if (pendingFileType === 'cleared') {
+    return; // Uses clean --bg-sky gradient
+  }
+
+  if (pendingFileType === 'video' && pendingFileDataURL) {
+    bgLayer.style.background = '#0d1528';
+    var video = document.createElement('video');
+    video.src         = pendingFileDataURL;
+    video.autoplay    = true;
+    video.loop        = true;
+    video.muted       = true;
+    video.playsInline = true;
+    bgLayer.appendChild(video);
+    video.load();
+    video.play().catch(function () {
+      document.addEventListener('click', function retry() {
+        video.play().catch(function () {});
+        document.removeEventListener('click', retry);
+      }, { once: true });
+    });
+    return;
+  }
+
+  var srcUrl = (pendingFileType === 'image' && pendingFileDataURL)
+    ? pendingFileDataURL
+    : DEFAULT_WALLPAPER_SRC;
+
+  bgLayer.classList.add('has-image');
+  bgLayer.style.backgroundImage    = 'url("' + srcUrl + '")';
+  bgLayer.style.backgroundSize     = 'cover';
+  bgLayer.style.backgroundPosition = 'center';
+  bgLayer.style.backgroundRepeat   = 'no-repeat';
 }
 
-// Blur slider
-var sliderBlur  = document.getElementById('slider-blur');
-var valBlur     = document.getElementById('val-blur');
+// ── Mascot PNG Silhouette Analysis, Dominant Shadow & Tight Wrap
+var cachedContour = null; // { leftFrac[10], rightFrac[10], aspect }
 
-sliderBlur.addEventListener('input', function () {
-  var v = sliderBlur.value;
-  valBlur.textContent = v + 'px';
-  document.documentElement.style.setProperty('--blur-amount', v + 'px');
-  updateSliderFill(sliderBlur);
-});
+function extractMascotContourAndColor(imgEl) {
+  if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
 
-// Overlay opacity slider
-var sliderOverlay = document.getElementById('slider-overlay');
-var valOverlay    = document.getElementById('val-overlay');
+  var nw = imgEl.naturalWidth;
+  var nh = imgEl.naturalHeight;
+  var sampleW = Math.min(220, nw);
+  var sampleH = Math.max(20, Math.round(sampleW * (nh / nw)));
 
-sliderOverlay.addEventListener('input', function () {
-  var v = sliderOverlay.value;
-  valOverlay.textContent = v + '%';
-  document.documentElement.style.setProperty('--overlay-opacity', (v / 100).toFixed(2));
-  updateSliderFill(sliderOverlay);
-});
+  var canvas = document.createElement('canvas');
+  canvas.width  = sampleW;
+  canvas.height = sampleH;
+  var ctx = canvas.getContext('2d');
 
-// Button blur slider
-var sliderBtnBlur = document.getElementById('slider-btn-blur');
-var valBtnBlur    = document.getElementById('val-btn-blur');
+  try {
+    ctx.drawImage(imgEl, 0, 0, sampleW, sampleH);
+    var data = ctx.getImageData(0, 0, sampleW, sampleH).data;
+  } catch (err) {
+    // Fallback if canvas tainted
+    applyTightWrapLayout();
+    return;
+  }
 
-sliderBtnBlur.addEventListener('input', function () {
-  var v = sliderBtnBlur.value;
-  valBtnBlur.textContent = v + 'px';
-  document.documentElement.style.setProperty('--btn-blur', v + 'px');
-  updateSliderFill(sliderBtnBlur);
-});
+  // 1. Dominant chromatic shadow color extraction
+  var vividSamples = [];
+  var nonWhiteSamples = [];
 
-// Font color picker — controls accent color (Kaycee title, section labels)
-var fontColorInput = document.getElementById('font-color-input');
-var fontColorHex   = document.getElementById('font-color-hex');
-var DEFAULT_FONT_COLOR = '#7b8fff';
+  for (var idx = 0; idx < data.length; idx += 16) {
+    var r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+    if (a < 180) continue;
 
-/**
- * Parse a hex color string and return { r, g, b } (0–255).
- */
-function hexToRgb(hex) {
-  var c = hex.replace('#', '');
-  if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
-  return {
-    r: parseInt(c.substring(0,2), 16),
-    g: parseInt(c.substring(2,4), 16),
-    b: parseInt(c.substring(4,6), 16)
-  };
-}
+    var maxc = Math.max(r, g, b) / 255;
+    var minc = Math.min(r, g, b) / 255;
+    var sat  = maxc > 0 ? (maxc - minc) / maxc : 0;
 
-function updateColorPreview(hex) {
-  var disc = document.getElementById('color-preview-disc');
-  if (disc) disc.style.backgroundColor = hex;
-
-  // Sync active state on preset chips
-  var chips = document.querySelectorAll('.preset-chip');
-  chips.forEach(function (c) {
-    var chipColor = c.getAttribute('data-color') || '';
-    if (chipColor.toLowerCase() === hex.toLowerCase()) {
-      c.classList.add('active');
-    } else {
-      c.classList.remove('active');
+    if (sat > 0.22 && maxc > 0.18 && maxc < 0.92) {
+      vividSamples.push([r, g, b]);
     }
+    if (maxc < 0.86) {
+      nonWhiteSamples.push([r, g, b]);
+    }
+  }
+
+  var chosen = vividSamples.length > 40 ? vividSamples : nonWhiteSamples;
+  if (chosen.length > 0) {
+    var sr = 0, sg = 0, sb = 0;
+    for (var i = 0; i < chosen.length; i++) {
+      sr += chosen[i][0];
+      sg += chosen[i][1];
+      sb += chosen[i][2];
+    }
+    var avgR = Math.round(sr / chosen.length);
+    var avgG = Math.round(sg / chosen.length);
+    var avgB = Math.round(sb / chosen.length);
+    document.documentElement.style.setProperty(
+      '--mascot-shadow-color',
+      'rgba(' + avgR + ', ' + avgG + ', ' + avgB + ', 0.87)'
+    );
+  }
+
+  // 2. 20-band horizontal silhouette left/right contours
+  var bands = 20;
+  var leftFrac  = [];
+  var rightFrac = [];
+
+  for (var band = 0; band < bands; band++) {
+    var y0 = Math.floor((band * sampleH) / bands);
+    var y1 = Math.floor(((band + 1) * sampleH) / bands);
+    var minX = sampleW;
+    var maxX = -1;
+
+    for (var y = y0; y < y1; y++) {
+      var rowOff = y * sampleW * 4;
+      for (var x = 0; x < sampleW; x++) {
+        if (data[rowOff + x * 4 + 3] > 56) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+      }
+    }
+
+    leftFrac.push(maxX >= minX ? (minX / sampleW) : 0.25);
+    rightFrac.push(maxX >= minX ? ((maxX + 1) / sampleW) : 0.75);
+  }
+
+  cachedContour = {
+    leftFrac:  leftFrac,
+    rightFrac: rightFrac,
+    aspect:    nw / nh
+  };
+
+  applyTightWrapLayout();
+}
+
+function getSilhouetteSpanInY(contour, mascotTop, mascotH, mascotLeft, mascotW, yStart, yEnd) {
+  var minLeft  = mascotLeft + mascotW * 0.25;
+  var maxRight = mascotLeft + mascotW * 0.75;
+  var bands    = contour.leftFrac.length;
+  var anyHit   = false;
+
+  for (var i = 0; i < bands; i++) {
+    var bTop = mascotTop + (i * mascotH) / bands;
+    var bBot = mascotTop + ((i + 1) * mascotH) / bands;
+    if (bBot >= yStart && bTop <= yEnd) {
+      var lx = mascotLeft + contour.leftFrac[i] * mascotW;
+      var rx = mascotLeft + contour.rightFrac[i] * mascotW;
+      if (!anyHit) {
+        minLeft  = lx;
+        maxRight = rx;
+        anyHit   = true;
+      } else {
+        if (lx < minLeft)  minLeft  = lx;
+        if (rx > maxRight) maxRight = rx;
+      }
+    }
+  }
+  return anyHit ? { left: minLeft, right: maxRight } : null;
+}
+
+function applyTightWrapLayout() {
+  var vw = window.innerWidth  || 620;
+  var vh = window.innerHeight || 520;
+  var root = document.documentElement;
+
+  // Body mode flags
+  document.body.classList.remove('mascot-tight-active', 'mascot-behind', 'mascot-off');
+  if (!mascotState.enabled) {
+    document.body.classList.add('mascot-off');
+  } else if (mascotState.wrapMode === 'behind') {
+    document.body.classList.add('mascot-behind');
+  } else {
+    document.body.classList.add('mascot-tight-active');
+  }
+
+  if (!mascotState.enabled || mascotState.wrapMode !== 'tight' || vw < 520) {
+    return;
+  }
+
+  // Fit mascot proportionally in viewport height (~73.5% height -> 382px at H=520)
+  var aspect   = (cachedContour && cachedContour.aspect) ? cachedContour.aspect : 0.6494;
+  var mascotH  = Math.round(vh * 0.735);
+  var mascotW  = Math.round(mascotH * aspect);
+  var scaleFac = (mascotState.scale || 100) / 100;
+
+  // Shift mascot slightly right of center so left controls have generous room
+  var effW = mascotW * scaleFac;
+  var effH = mascotH * scaleFac;
+  var mascotTop  = vh - effH;
+  var mascotLeft = Math.round((vw - mascotW) * 0.527);
+  var effLeft    = Math.round(mascotLeft - (effW - mascotW) * 0.5);
+
+  root.style.setProperty('--mascot-left',   mascotLeft + 'px');
+  root.style.setProperty('--mascot-width',  mascotW + 'px');
+  root.style.setProperty('--mascot-height', mascotH + 'px');
+
+  if (!cachedContour) return;
+
+  // Shell horizontal inner boundaries: padding 12px each side (no outer inset anymore)
+  var leftEdgeX   = 12;
+  var rightEdgeX  = vw - 12;
+  var gutter      = -6; // Negative gutter merges card borders smoothly right under mascot contour
+  var maxCorridor = Math.floor((vw - 44) * 0.45);
+
+  // Vertical card bands mapped cleanly across viewport height
+  var rRatio = vh / 520;
+  var leftBands = [
+    { key: '--tight-l1', y0: 52 * rRatio,  y1: 112 * rRatio, minW: 180 },
+    { key: '--tight-l2', y0: 114 * rRatio, y1: 210 * rRatio, minW: 175 },
+    { key: '--tight-l3', y0: 216 * rRatio, y1: 310 * rRatio, minW: 180 },
+    { key: '--tight-l4', y0: 314 * rRatio, y1: 422 * rRatio, minW: 170 },
+    { key: '--tight-l5', y0: 446 * rRatio, y1: 506 * rRatio, minW: 160 }
+  ];
+
+  leftBands.forEach(function (b) {
+    var span = getSilhouetteSpanInY(cachedContour, mascotTop, effH, effLeft, effW, b.y0, b.y1);
+    var avail = span ? Math.floor(span.left - gutter - leftEdgeX) : maxCorridor;
+    var w = Math.max(b.minW, Math.min(maxCorridor, avail));
+    root.style.setProperty(b.key, Math.round(w) + 'px');
+  });
+
+  var rightBands = [
+    { key: '--tight-r1', y0: 52 * rRatio,  y1: 194 * rRatio, minW: 180 },
+    { key: '--tight-r2', y0: 200 * rRatio, y1: 278 * rRatio, minW: 165 },
+    { key: '--tight-r3', y0: 284 * rRatio, y1: 382 * rRatio, minW: 145 },
+    { key: '--tight-r4', y0: 388 * rRatio, y1: 452 * rRatio, minW: 145 }
+  ];
+
+  rightBands.forEach(function (b) {
+    var span = getSilhouetteSpanInY(cachedContour, mascotTop, effH, effLeft, effW, b.y0, b.y1);
+    var avail = span ? Math.floor(rightEdgeX - (span.right + gutter)) : maxCorridor;
+    var w = Math.max(b.minW, Math.min(maxCorridor, avail));
+    root.style.setProperty(b.key, Math.round(w) + 'px');
   });
 }
 
+function updateMascotUI() {
+  var imgEl   = btn('mascot-img');
+  var thumbEl = btn('char-thumb');
+  var nameEl  = btn('char-file-name');
+
+  var src = mascotState.dataURL || DEFAULT_MASCOT_SRC;
+  if (imgEl && imgEl.getAttribute('src') !== src) {
+    imgEl.src = src;
+  }
+  if (thumbEl) thumbEl.src = src;
+  if (nameEl)  nameEl.textContent = mascotState.enabled ? (mascotState.name || DEFAULT_MASCOT_NAME) : 'Off';
+
+  var root = document.documentElement;
+  root.style.setProperty('--mascot-scale',   (mascotState.scale / 100).toFixed(2));
+  root.style.setProperty('--mascot-opacity', (mascotState.opacity / 100).toFixed(2));
+
+  var elScaleVal   = btn('val-mascot-scale');
+  var elOpacityVal = btn('val-mascot-opacity');
+  if (elScaleVal)   elScaleVal.textContent   = mascotState.scale + '%';
+  if (elOpacityVal) elOpacityVal.textContent = mascotState.opacity + '%';
+  // Sync sliders if present
+  var slS = document.getElementById('slider-mascot-scale');
+  var slO = document.getElementById('slider-mascot-opacity');
+  if (slS) { slS.value = mascotState.scale; updateSliderFill(slS); }
+  if (slO) { slO.value = mascotState.opacity; updateSliderFill(slO); }
+
+  var btnTight  = btn('btn-wrap-tight');
+  var btnBehind = btn('btn-wrap-behind');
+  var badgeWrap = btn('prefs-wrap-badge');
+  var btnClearChar = btn('btn-clear-char');
+
+  if (btnTight) {
+    if (mascotState.wrapMode === 'tight' && mascotState.enabled) {
+      btnTight.classList.add('active-clear');
+      btnTight.textContent = 'Tight Wrap ✓';
+    } else {
+      btnTight.classList.remove('active-clear');
+      btnTight.textContent = 'Tight Wrap';
+    }
+  }
+  if (btnBehind) {
+    if (mascotState.wrapMode === 'behind' && mascotState.enabled) {
+      btnBehind.classList.add('active-clear');
+      btnBehind.textContent = 'Behind UI ✓';
+    } else {
+      btnBehind.classList.remove('active-clear');
+      btnBehind.textContent = 'Behind UI';
+    }
+  }
+  if (btnClearChar) {
+    btnClearChar.textContent = mascotState.enabled ? 'Off' : 'Show ✓';
+    if (!mascotState.enabled) btnClearChar.classList.add('active-clear');
+    else btnClearChar.classList.remove('active-clear');
+  }
+
+  var badgeText = !mascotState.enabled
+    ? 'Off'
+    : (mascotState.wrapMode === 'tight' ? 'Tight · Top ✓' : 'Behind UI ✓');
+  if (badgeWrap) badgeWrap.textContent = mascotState.enabled
+    ? (mascotState.wrapMode === 'tight' ? 'Tight ✓' : 'Behind ✓')
+    : 'Off';
+
+  ['quick-wrap-label', 'audio-wrap-label', 'bg-wrap-label'].forEach(function (id) {
+    var el = btn(id);
+    if (el) el.textContent = badgeText;
+  });
+
+  var baseName = (mascotState.name || DEFAULT_MASCOT_NAME).replace(/\.[^.]+$/, '');
+  var capText = mascotState.enabled ? (baseName + ' · Active') : 'Hidden';
+  ['quick-mascot-name', 'audio-mascot-name', 'bg-mascot-name'].forEach(function (id) {
+    var el = btn(id);
+    if (el) el.textContent = capText;
+  });
+
+  applyTightWrapLayout();
+}
+
+var mascotImgEl = btn('mascot-img');
+if (mascotImgEl) {
+  mascotImgEl.addEventListener('load', function () {
+    extractMascotContourAndColor(mascotImgEl);
+  });
+  if (mascotImgEl.complete && mascotImgEl.naturalWidth > 0) {
+    extractMascotContourAndColor(mascotImgEl);
+  }
+}
+
+window.addEventListener('resize', applyTightWrapLayout);
+
+// Preferences Mascot Controls
+onBtn('btn-pick-char', function () {
+  var inp = btn('char-file-input');
+  if (inp) inp.click();
+});
+
+var charFileInput = btn('char-file-input');
+if (charFileInput) {
+  charFileInput.addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      mascotState.enabled = true;
+      mascotState.dataURL = ev.target.result;
+      mascotState.name    = file.name;
+      updateMascotUI();
+      saveSettings();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+onBtn('btn-clear-char', function () {
+  mascotState.enabled = !mascotState.enabled;
+  updateMascotUI();
+  saveSettings();
+});
+
+onBtn('btn-wrap-tight', function () {
+  mascotState.enabled  = true;
+  mascotState.wrapMode = 'tight';
+  updateMascotUI();
+  saveSettings();
+});
+
+onBtn('btn-wrap-behind', function () {
+  mascotState.enabled  = true;
+  mascotState.wrapMode = 'behind';
+  updateMascotUI();
+  saveSettings();
+});
+
+onBtn('btn-mascot-scale', function () {
+  var steps = [100, 115, 85];
+  var nextIdx = (steps.indexOf(mascotState.scale) + 1) % steps.length;
+  mascotState.scale = steps[nextIdx];
+  updateMascotUI();
+  saveSettings();
+});
+
+onBtn('btn-mascot-opacity', function () {
+  var steps = [100, 85, 70];
+  var nextIdx = (steps.indexOf(mascotState.opacity) + 1) % steps.length;
+  mascotState.opacity = steps[nextIdx];
+  updateMascotUI();
+  saveSettings();
+});
+
+// -- Mascot Scale / Opacity Sliders --
+(function () {
+  var sliderScale   = document.getElementById('slider-mascot-scale');
+  var sliderOpacity = document.getElementById('slider-mascot-opacity');
+
+  if (sliderScale) {
+    sliderScale.addEventListener('input', function () {
+      mascotState.scale = parseInt(this.value, 10);
+      var valEl = document.getElementById('val-mascot-scale');
+      if (valEl) valEl.textContent = mascotState.scale + '%';
+      document.documentElement.style.setProperty('--mascot-scale', (mascotState.scale / 100).toFixed(2));
+      updateSliderFill(sliderScale);
+      applyTightWrapLayout();
+    });
+    sliderScale.addEventListener('change', function () { saveSettings(); });
+    updateSliderFill(sliderScale);
+  }
+
+  if (sliderOpacity) {
+    sliderOpacity.addEventListener('input', function () {
+      mascotState.opacity = parseInt(this.value, 10);
+      var valEl = document.getElementById('val-mascot-opacity');
+      if (valEl) valEl.textContent = mascotState.opacity + '%';
+      document.documentElement.style.setProperty('--mascot-opacity', (mascotState.opacity / 100).toFixed(2));
+      updateSliderFill(sliderOpacity);
+    });
+    sliderOpacity.addEventListener('change', function () { saveSettings(); });
+    updateSliderFill(sliderOpacity);
+  }
+}());
+// ── Theme Color, Glow Strength & Frost Sliders ───────────────
+var fontColorInput  = btn('font-color-input');
+var fontColorHex    = btn('font-color-hex');
+var sliderGlow      = btn('slider-glow-strength');
+var valGlow         = btn('val-glow-strength');
+var sliderBlur      = btn('slider-blur');
+var valBlur         = btn('val-blur');
+var sliderOverlay   = btn('slider-overlay');
+var valOverlay      = btn('val-overlay');
+var sliderBtnBlur   = btn('slider-btn-blur');
+var valBtnBlur      = btn('val-btn-blur');
+
+var DEFAULT_FONT_COLOR    = '#1d6ff2';
+var DEFAULT_GLOW_STRENGTH = 35;
+
+function hexToRgb(hex) {
+  var c = (hex || DEFAULT_FONT_COLOR).replace('#', '');
+  if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+  return {
+    r: parseInt(c.substring(0, 2), 16) || 29,
+    g: parseInt(c.substring(2, 4), 16) || 111,
+    b: parseInt(c.substring(4, 6), 16) || 242
+  };
+}
+
 function applyFontColor(hex) {
-  var rgb = hexToRgb(hex);
-  var rgbStr  = rgb.r + ',' + rgb.g + ',' + rgb.b;
-  var glow55  = 'rgba(' + rgbStr + ',0.55)';
-  var light   = 'rgb('  + Math.min(255, rgb.r+45) + ',' + Math.min(255, rgb.g+45) + ',' + Math.min(255, rgb.b+45) + ')';
+  var rgb    = hexToRgb(hex);
+  var rgbStr = rgb.r + ',' + rgb.g + ',' + rgb.b;
+  var glow55 = 'rgba(' + rgbStr + ',0.35)';
+  var light  = 'rgb(' + Math.min(255, rgb.r+45) + ',' + Math.min(255, rgb.g+45) + ',' + Math.min(255, rgb.b+45) + ')';
 
   document.documentElement.style.setProperty('--accent',       hex);
   document.documentElement.style.setProperty('--accent-rgb',   rgbStr);
   document.documentElement.style.setProperty('--accent-glow',  glow55);
   document.documentElement.style.setProperty('--accent-light', light);
-  if (fontColorHex) fontColorHex.textContent = hex.toUpperCase();
-  updateColorPreview(hex);
+  if (fontColorHex) fontColorHex.textContent = hex.toUpperCase() + ' · Pick';
 }
 
-fontColorInput.addEventListener('input', function () {
-  applyFontColor(fontColorInput.value);
-});
+function applyGlowStrength(pct) {
+  var clean = Math.max(0, Math.min(100, parseInt(pct, 10) || 0));
+  if (sliderGlow) {
+    sliderGlow.value = clean;
+    updateSliderFill(sliderGlow);
+  }
+  if (valGlow) valGlow.textContent = clean + '%';
+  document.documentElement.style.setProperty('--glow-opacity', (clean / 100).toFixed(2));
+
+  document.querySelectorAll('.glow-preset-btn').forEach(function (b) {
+    var g = parseInt(b.getAttribute('data-glow'), 10);
+    if (g === clean) {
+      b.classList.add('active-clear');
+      b.textContent = g === 35 ? 'Soft ✓' : (g === 65 ? 'Med ✓' : 'Off ✓');
+    } else {
+      b.classList.remove('active-clear');
+      b.textContent = g === 35 ? 'Soft' : (g === 65 ? 'Med' : 'Off');
+    }
+  });
+}
+
+if (fontColorInput) {
+  fontColorInput.addEventListener('input', function () {
+    applyFontColor(this.value);
+  });
+}
 
 onBtn('btn-font-color-reset', function () {
-  fontColorInput.value = DEFAULT_FONT_COLOR;
+  if (fontColorInput) fontColorInput.value = DEFAULT_FONT_COLOR;
   applyFontColor(DEFAULT_FONT_COLOR);
+  applyGlowStrength(DEFAULT_GLOW_STRENGTH);
 });
 
-// Preset Color Chips
-document.querySelectorAll('.preset-chip').forEach(function (chip) {
-  chip.addEventListener('click', function () {
-    var color = this.getAttribute('data-color');
-    if (color) {
-      fontColorInput.value = color;
-      applyFontColor(color);
-    }
+if (sliderGlow) {
+  sliderGlow.addEventListener('input', function () {
+    applyGlowStrength(this.value);
+  });
+}
+
+document.querySelectorAll('.glow-preset-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    applyGlowStrength(this.getAttribute('data-glow'));
   });
 });
 
-// Reset All Settings button
+if (sliderBlur) {
+  sliderBlur.addEventListener('input', function () {
+    var v = sliderBlur.value;
+    if (valBlur) valBlur.textContent = v + 'px';
+    document.documentElement.style.setProperty('--blur-amount', v + 'px');
+    updateSliderFill(sliderBlur);
+  });
+}
+
+if (sliderOverlay) {
+  sliderOverlay.addEventListener('input', function () {
+    var v = sliderOverlay.value;
+    if (valOverlay) valOverlay.textContent = v + '%';
+    document.documentElement.style.setProperty('--overlay-opacity', (v / 100).toFixed(2));
+    updateSliderFill(sliderOverlay);
+  });
+}
+
+if (sliderBtnBlur) {
+  sliderBtnBlur.addEventListener('input', function () {
+    var v = sliderBtnBlur.value;
+    if (valBtnBlur) valBtnBlur.textContent = v + 'px';
+    document.documentElement.style.setProperty('--card-blur', v + 'px');
+    document.documentElement.style.setProperty('--btn-blur', v + 'px');
+    updateSliderFill(sliderBtnBlur);
+  });
+}
+
+// ── Reset All Settings & Save/Apply ──────────────────────────
 onBtn('btn-settings-reset-all', function () {
-  sliderBlur.value = 12;
-  valBlur.textContent = '12px';
-  document.documentElement.style.setProperty('--blur-amount', '12px');
-  updateSliderFill(sliderBlur);
-
-  sliderOverlay.value = 55;
-  valOverlay.textContent = '55%';
-  document.documentElement.style.setProperty('--overlay-opacity', '0.55');
-  updateSliderFill(sliderOverlay);
-
-  sliderBtnBlur.value = 8;
-  valBtnBlur.textContent = '8px';
+  if (sliderBlur)    { sliderBlur.value = 0; if (valBlur) valBlur.textContent = '0px'; updateSliderFill(sliderBlur); }
+  if (sliderOverlay) { sliderOverlay.value = 6; if (valOverlay) valOverlay.textContent = '6%'; updateSliderFill(sliderOverlay); }
+  if (sliderBtnBlur) { sliderBtnBlur.value = 8; if (valBtnBlur) valBtnBlur.textContent = '8px'; updateSliderFill(sliderBtnBlur); }
+  document.documentElement.style.setProperty('--blur-amount', '0px');
+  document.documentElement.style.setProperty('--overlay-opacity', '0.06');
+  document.documentElement.style.setProperty('--card-blur', '6px');
   document.documentElement.style.setProperty('--btn-blur', '8px');
-  updateSliderFill(sliderBtnBlur);
 
-  fontColorInput.value = DEFAULT_FONT_COLOR;
+  if (fontColorInput) fontColorInput.value = DEFAULT_FONT_COLOR;
   applyFontColor(DEFAULT_FONT_COLOR);
+  applyGlowStrength(DEFAULT_GLOW_STRENGTH);
 
   pendingFileDataURL = null;
   pendingFileType    = null;
-  var fileInput = document.getElementById('bg-file-input');
-  if (fileInput) fileInput.value = '';
-  updateBgFileInfo('Default Dark', null);
+  if (bgFileInput) bgFileInput.value = '';
+  updateBgFileInfo('Anime_Sky.png', 'image');
   applyBackground();
 
-  // Reset comp presets to default
+  mascotState = {
+    enabled:  true,
+    wrapMode: 'tight',
+    scale:    100,
+    opacity:  100,
+    dataURL:  null,
+    name:     DEFAULT_MASCOT_NAME
+  };
+  if (charFileInput) charFileInput.value = '';
+  updateMascotUI();
+
   compPresets = JSON.parse(JSON.stringify(DEFAULT_COMP_PRESETS));
   saveCompPresets();
   renderCompPresetButtons();
 
-  // Reset FPS presets to default
   fpsPresets = JSON.parse(JSON.stringify(DEFAULT_FPS_PRESETS));
   saveFpsPresets();
   renderCompFpsButtons();
@@ -498,180 +988,161 @@ onBtn('btn-settings-reset-all', function () {
   saveSettings();
 });
 
-// Apply button
 onBtn('btn-settings-apply', function () {
   applyBackground();
+  applyTightWrapLayout();
   saveSettings();
   closeSettings();
 });
 
-function applyBackground() {
-  // Remove any existing video element
-  var existingVideo = bgLayer.querySelector('video');
-  if (existingVideo) {
-    existingVideo.pause();
-    bgLayer.removeChild(existingVideo);
+// ── Save & Load Settings ─────────────────────────────────────
+function saveSettings() {
+  var settings = {
+    bgFileType:     pendingFileType || null,
+    blurAmount:     sliderBlur ? sliderBlur.value : '0',
+    overlayOpacity: sliderOverlay ? sliderOverlay.value : '6',
+    btnBlur:        sliderBtnBlur ? sliderBtnBlur.value : '8',
+    fontColor:      fontColorInput ? fontColorInput.value : DEFAULT_FONT_COLOR,
+    glowStrength:   sliderGlow ? sliderGlow.value : String(DEFAULT_GLOW_STRENGTH),
+    hasBg:          !!pendingFileDataURL,
+    mascotEnabled:  mascotState.enabled,
+    mascotWrapMode: mascotState.wrapMode,
+    mascotScale:    mascotState.scale,
+    mascotOpacity:  mascotState.opacity,
+    mascotName:     mascotState.name,
+    hasCustomChar:  !!mascotState.dataURL
+  };
+  try {
+    localStorage.setItem('kaycee_settings', JSON.stringify(settings));
+  } catch (e) {
+    console.warn('[Kaycee] localStorage save error:', e);
   }
-  bgLayer.classList.remove('has-image');
 
-  if (!pendingFileDataURL) return;
+  if (pendingFileDataURL) dbPut('bgFileDataURL', pendingFileDataURL);
+  else dbDelete('bgFileDataURL');
 
-  if (pendingFileType === 'image') {
-    bgLayer.classList.add('has-image');
-    bgLayer.style.backgroundImage = 'url("' + pendingFileDataURL + '")';
-    bgLayer.style.backgroundSize  = 'cover';
-    bgLayer.style.backgroundPosition = 'center';
-    bgLayer.style.backgroundRepeat = 'no-repeat';
-  } else if (pendingFileType === 'video') {
-    bgLayer.style.backgroundImage = '';
-    bgLayer.style.background = '#000';
+  if (mascotState.dataURL) dbPut('charFileDataURL', mascotState.dataURL);
+  else dbDelete('charFileDataURL');
+}
 
-    var video = document.createElement('video');
-    video.src         = pendingFileDataURL;
-    video.autoplay    = true;
-    video.loop        = true;
-    video.muted       = true;
-    video.playsInline = true;
-    video.setAttribute('style',
-      'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;');
-    bgLayer.appendChild(video);
-    video.load();
-    var playPromise = video.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(function (err) {
-        console.warn('[Kaycee] video autoplay blocked, retrying on interaction:', err);
-        document.addEventListener('click', function retry() {
-          video.play().catch(function(){});
-          document.removeEventListener('click', retry);
-        }, { once: true });
-      });
-    }
+function loadSettings() {
+  var settings = {};
+  try {
+    var raw = localStorage.getItem('kaycee_settings');
+    if (raw) settings = JSON.parse(raw);
+  } catch (e) {}
+
+  var bAmt = settings.blurAmount !== undefined ? settings.blurAmount : '0';
+  var oAmt = settings.overlayOpacity !== undefined ? settings.overlayOpacity : '6';
+  var cAmt = settings.btnBlur !== undefined ? settings.btnBlur : '8';
+
+  if (sliderBlur)    { sliderBlur.value = bAmt; if (valBlur) valBlur.textContent = bAmt + 'px'; updateSliderFill(sliderBlur); }
+  if (sliderOverlay) { sliderOverlay.value = oAmt; if (valOverlay) valOverlay.textContent = oAmt + '%'; updateSliderFill(sliderOverlay); }
+  if (sliderBtnBlur) { sliderBtnBlur.value = cAmt; if (valBtnBlur) valBtnBlur.textContent = cAmt + 'px'; updateSliderFill(sliderBtnBlur); }
+
+  document.documentElement.style.setProperty('--blur-amount', bAmt + 'px');
+  document.documentElement.style.setProperty('--overlay-opacity', (parseFloat(oAmt) / 100).toFixed(2));
+  document.documentElement.style.setProperty('--btn-blur', cAmt + 'px');
+  document.documentElement.style.setProperty('--card-blur', cAmt + 'px');
+
+  var activeColor = settings.fontColor || DEFAULT_FONT_COLOR;
+  if (fontColorInput) fontColorInput.value = activeColor;
+  applyFontColor(activeColor);
+
+  var glowAmt = settings.glowStrength !== undefined ? settings.glowStrength : DEFAULT_GLOW_STRENGTH;
+  applyGlowStrength(glowAmt);
+
+  // Restore Mascot preferences
+  mascotState.enabled  = settings.mascotEnabled !== undefined ? settings.mascotEnabled : true;
+  mascotState.wrapMode = settings.mascotWrapMode || 'tight';
+  mascotState.scale    = settings.mascotScale || 100;
+  mascotState.opacity  = settings.mascotOpacity || 100;
+  mascotState.name     = settings.mascotName || DEFAULT_MASCOT_NAME;
+  // Sync sliders to restored values
+  var slS2 = document.getElementById('slider-mascot-scale');
+  var slO2 = document.getElementById('slider-mascot-opacity');
+  if (slS2) { slS2.value = mascotState.scale; updateSliderFill(slS2); }
+  if (slO2) { slO2.value = mascotState.opacity; updateSliderFill(slO2); }
+
+  if (settings.hasCustomChar) {
+    dbGet('charFileDataURL', function (dataURL) {
+      if (dataURL) mascotState.dataURL = dataURL;
+      updateMascotUI();
+    });
+  } else {
+    updateMascotUI();
   }
+
+  // Restore Background wallpaper or load default Anime Sky
+  if (settings.bgFileType === 'cleared') {
+    pendingFileType = 'cleared';
+    updateBgFileInfo('Sky Gradient (Cleared)', 'cleared');
+    applyBackground();
+  } else if (settings.hasBg) {
+    dbGet('bgFileDataURL', function (dataURL) {
+      if (dataURL) {
+        pendingFileDataURL = dataURL;
+        pendingFileType    = settings.bgFileType || 'image';
+        updateBgFileInfo(pendingFileType === 'video' ? 'Saved Video' : 'Custom Wallpaper', pendingFileType);
+      } else {
+        pendingFileType = null;
+        updateBgFileInfo('Anime_Sky.png', 'image');
+      }
+      applyBackground();
+    });
+  } else {
+    pendingFileType = null;
+    updateBgFileInfo('Anime_Sky.png', 'image');
+    applyBackground();
+  }
+
+  loadCompPresets();
+  renderCompPresetButtons();
+  loadFpsPresets();
+  renderCompFpsButtons();
 }
 
-// ── Persist settings — IndexedDB for bg file, localStorage for the rest ──
-
-var DB_NAME    = 'kaycee_db';
-var DB_VERSION = 1;
-var STORE_NAME = 'bg_store';
-var db         = null;
-
-/**
- * Open (or create) the IndexedDB database.
- * Calls onReady() when ready, onError(err) on failure.
- */
-function openDB(onReady, onError) {
-  if (db) { onReady(db); return; }
-
-  var req = indexedDB.open(DB_NAME, DB_VERSION);
-
-  req.onupgradeneeded = function (e) {
-    var database = e.target.result;
-    if (!database.objectStoreNames.contains(STORE_NAME)) {
-      database.createObjectStore(STORE_NAME);
-    }
-  };
-
-  req.onsuccess = function (e) {
-    db = e.target.result;
-    onReady(db);
-  };
-
-  req.onerror = function (e) {
-    console.warn('[Kaycee] IndexedDB open error:', e.target.error);
-    if (typeof onError === 'function') onError(e.target.error);
-  };
-}
-
-/** Save a value to IndexedDB under the given key. */
-function dbPut(key, value, onDone) {
-  openDB(function (database) {
-    var tx    = database.transaction(STORE_NAME, 'readwrite');
-    var store = tx.objectStore(STORE_NAME);
-    var req   = store.put(value, key);
-    req.onsuccess = function () { if (typeof onDone === 'function') onDone(true); };
-    req.onerror   = function (e) {
-      console.warn('[Kaycee] dbPut error:', e.target.error);
-      if (typeof onDone === 'function') onDone(false);
-    };
-  });
-}
-
-/** Read a value from IndexedDB by key. Calls cb(value) — value is undefined if missing. */
-function dbGet(key, cb) {
-  openDB(function (database) {
-    var tx    = database.transaction(STORE_NAME, 'readonly');
-    var store = tx.objectStore(STORE_NAME);
-    var req   = store.get(key);
-    req.onsuccess = function (e) { cb(e.target.result); };
-    req.onerror   = function (e) {
-      console.warn('[Kaycee] dbGet error:', e.target.error);
-      cb(undefined);
-    };
-  }, function () { cb(undefined); });
-}
-
-/** Delete a key from IndexedDB. */
-function dbDelete(key, onDone) {
-  openDB(function (database) {
-    var tx    = database.transaction(STORE_NAME, 'readwrite');
-    var store = tx.objectStore(STORE_NAME);
-    store.delete(key);
-    tx.oncomplete = function () { if (typeof onDone === 'function') onDone(); };
-  });
-}
-
-// ── Comp Size Feature (Main Panel) ──────────────────────────
-
+// ── Comp Size Presets ────────────────────────────────────────
 var DEFAULT_COMP_PRESETS = [
   { id: 'p_16_9', name: '16:9', width: 1920, height: 1080 },
   { id: 'p_9_16', name: '9:16', width: 1080, height: 1920 },
   { id: 'p_1_1',  name: '1:1',  width: 1080, height: 1080 },
   { id: 'p_4_5',  name: '4:5',  width: 1080, height: 1350 }
 ];
-
 var compPresets = [];
+var activeSizeId = 'p_16_9';
 
 function loadCompPresets() {
   compPresets = [];
   try {
     var raw = localStorage.getItem('kaycee_comp_presets');
-    if (raw) {
-      compPresets = JSON.parse(raw);
-    }
-  } catch (e) {
-    console.warn('[Kaycee] Error loading comp presets:', e);
-  }
-
+    if (raw) compPresets = JSON.parse(raw);
+  } catch (e) {}
   if (!Array.isArray(compPresets) || compPresets.length === 0) {
     compPresets = JSON.parse(JSON.stringify(DEFAULT_COMP_PRESETS));
   }
 }
 
 function saveCompPresets() {
-  try {
-    localStorage.setItem('kaycee_comp_presets', JSON.stringify(compPresets));
-  } catch (e) {
-    console.warn('[Kaycee] Error saving comp presets:', e);
-  }
+  try { localStorage.setItem('kaycee_comp_presets', JSON.stringify(compPresets)); } catch (e) {}
 }
 
 function renderCompPresetButtons() {
-  var container = document.getElementById('comp-preset-buttons');
+  var container = btn('comp-preset-buttons');
   if (!container) return;
   container.innerHTML = '';
 
   if (compPresets.length === 0) {
     var emptyMsg = document.createElement('span');
-    emptyMsg.style.cssText = 'font-size:9px;color:var(--text-muted);grid-column:span 2;text-align:center;padding:6px 0;opacity:0.8;';
-    emptyMsg.textContent = 'No presets. Click + Preset to add one.';
+    emptyMsg.style.cssText = 'font-size:8.5px;color:rgba(255,255,255,0.75);grid-column:span 2;text-align:center;padding:6px 0;';
+    emptyMsg.textContent = 'No presets. Click + to add.';
     container.appendChild(emptyMsg);
     return;
   }
 
   compPresets.forEach(function (p, index) {
     var b = document.createElement('button');
-    b.className = 'comp-preset-btn';
+    b.className = 'comp-preset-btn' + (p.id === activeSizeId ? ' active' : '');
     b.setAttribute('title', p.name + ' (' + p.width + ' × ' + p.height + ') | Right-click to delete');
 
     var nameSpan = document.createElement('span');
@@ -682,11 +1153,9 @@ function renderCompPresetButtons() {
     dimsSpan.className = 'preset-btn-dims';
     dimsSpan.textContent = p.width + '×' + p.height;
 
-    // Corner delete badge
     var delBadge = document.createElement('span');
     delBadge.className = 'preset-badge-del';
     delBadge.textContent = '✕';
-    delBadge.setAttribute('title', 'Delete ' + p.name);
     delBadge.addEventListener('click', function (e) {
       e.stopPropagation();
       deletePresetByIndex(index);
@@ -696,20 +1165,14 @@ function renderCompPresetButtons() {
     b.appendChild(dimsSpan);
     b.appendChild(delBadge);
 
-    // Click: ubah comp aktif atau comp dari precomp layer yang dipilih
     b.addEventListener('click', function () {
-      b.classList.add('resizing');
-      setTimeout(function () {
-        b.classList.remove('resizing');
-      }, 350);
-
-      runJSX('kaycee_setCompSize(' + p.width + ',' + p.height + ')', function (res) {
-        var obj = parseResult(res);
-        if (obj && !obj.ok && obj.error) console.warn('[Kaycee]', obj.error);
-      });
+      activeSizeId = p.id;
+      renderCompPresetButtons();
+      var statSize = btn('comp-status-size');
+      if (statSize) statSize.textContent = p.width + '×' + p.height;
+      runJSX('kaycee_setCompSize(' + p.width + ',' + p.height + ')', parseResult);
     });
 
-    // Right-click: quick delete confirmation
     b.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       if (confirm('Delete preset "' + p.name + '" (' + p.width + '×' + p.height + ')?')) {
@@ -729,173 +1192,130 @@ function deletePresetByIndex(index) {
   }
 }
 
-// Toggle inline Add Preset drawer on main panel
 onBtn('btn-toggle-add-preset', function () {
-  var drawer = document.getElementById('inline-add-preset-box');
-  var btn = document.getElementById('btn-toggle-add-preset');
-  var icon = document.getElementById('toggle-preset-icon');
-  var text = document.getElementById('toggle-preset-text');
-  var sec = document.getElementById('section-comp-size');
-
+  var drawer = btn('inline-add-preset-box');
+  var toggle = btn('btn-toggle-add-preset');
+  var icon   = btn('toggle-preset-icon');
+  var sec    = btn('section-comp-size');
   if (!drawer) return;
 
   var isCollapsed = drawer.classList.contains('collapsed');
   if (isCollapsed) {
     drawer.classList.remove('collapsed');
-    if (btn) btn.classList.add('active');
-    if (icon) icon.textContent = '✕';
-    if (text) text.textContent = 'Close';
-    if (sec) sec.classList.add('edit-mode');
-    var nameInput = document.getElementById('inline-preset-name');
+    if (toggle) toggle.classList.add('active');
+    if (icon)   icon.textContent = '✕';
+    if (sec)    sec.classList.add('edit-mode');
+    var nameInput = btn('inline-preset-name');
     if (nameInput) setTimeout(function () { nameInput.focus(); }, 80);
   } else {
     drawer.classList.add('collapsed');
-    if (btn) btn.classList.remove('active');
-    if (icon) icon.textContent = '+';
-    if (text) text.textContent = 'Preset';
-    if (sec) sec.classList.remove('edit-mode');
+    if (toggle) toggle.classList.remove('active');
+    if (icon)   icon.textContent = '+';
+    if (sec)    sec.classList.remove('edit-mode');
   }
 });
 
-// "Get Active" button: reads active comp dimensions from AE directly
 onBtn('btn-get-current-comp', function () {
   runJSX('kaycee_getCompSize()', function (res) {
     var obj = parseResult(res);
     if (obj && obj.ok) {
-      var wInput = document.getElementById('inline-preset-width');
-      var hInput = document.getElementById('inline-preset-height');
-      var nameInput = document.getElementById('inline-preset-name');
-
+      var wInput = btn('inline-preset-width');
+      var hInput = btn('inline-preset-height');
+      var nameInput = btn('inline-preset-name');
       if (wInput) wInput.value = obj.width;
       if (hInput) hInput.value = obj.height;
       if (nameInput && !nameInput.value) {
-        var w = obj.width;
-        var h = obj.height;
-        if (w === 1920 && h === 1080) nameInput.value = '16:9';
-        else if (w === 1080 && h === 1920) nameInput.value = '9:16';
-        else if (w === 1080 && h === 1080) nameInput.value = '1:1';
-        else if (w === 1080 && h === 1350) nameInput.value = '4:5';
-        else if (w === 3840 && h === 2160) nameInput.value = '4K';
-        else nameInput.value = obj.name || (w + '×' + h);
+        if (obj.width === 1920 && obj.height === 1080) nameInput.value = '16:9';
+        else if (obj.width === 1080 && obj.height === 1920) nameInput.value = '9:16';
+        else if (obj.width === 1080 && obj.height === 1080) nameInput.value = '1:1';
+        else if (obj.width === 1080 && obj.height === 1350) nameInput.value = '4:5';
+        else if (obj.width === 3840 && obj.height === 2160) nameInput.value = '4K';
+        else nameInput.value = obj.name || (obj.width + '×' + obj.height);
       }
-    } else {
-      console.warn('[Kaycee] No active comp open in AE');
     }
   });
 });
 
-// Inline Add Preset submit button
 onBtn('btn-inline-add-preset', function () {
-  var nameInput = document.getElementById('inline-preset-name');
-  var wInput    = document.getElementById('inline-preset-width');
-  var hInput    = document.getElementById('inline-preset-height');
-
+  var nameInput = btn('inline-preset-name');
+  var wInput    = btn('inline-preset-width');
+  var hInput    = btn('inline-preset-height');
   var name = (nameInput.value || '').trim();
   var w    = parseInt(wInput.value, 10);
   var h    = parseInt(hInput.value, 10);
+  if (isNaN(w) || w <= 0) { if (wInput) wInput.focus(); return; }
+  if (isNaN(h) || h <= 0) { if (hInput) hInput.focus(); return; }
+  if (!name) name = w + ':' + h;
 
-  if (isNaN(w) || w <= 0) {
-    if (wInput) wInput.focus();
-    return;
-  }
-  if (isNaN(h) || h <= 0) {
-    if (hInput) hInput.focus();
-    return;
-  }
-  if (!name) {
-    name = w + ':' + h;
-  }
-
-  var newPreset = {
-    id: 'p_' + Date.now(),
-    name: name,
-    width: w,
-    height: h
-  };
-
-  compPresets.push(newPreset);
+  var p = { id: 'p_' + Date.now(), name: name, width: w, height: h };
+  compPresets.push(p);
+  activeSizeId = p.id;
   saveCompPresets();
-
   if (nameInput) nameInput.value = '';
   if (wInput) wInput.value = '';
   if (hInput) hInput.value = '';
-
   renderCompPresetButtons();
 });
 
-// Restore default comp presets
 onBtn('btn-restore-comp-defaults', function () {
   compPresets = JSON.parse(JSON.stringify(DEFAULT_COMP_PRESETS));
+  activeSizeId = 'p_16_9';
   saveCompPresets();
   renderCompPresetButtons();
 });
 
-// Enter key support in inline add form
 ['inline-preset-name', 'inline-preset-width', 'inline-preset-height'].forEach(function (id) {
-  var el = document.getElementById(id);
+  var el = btn(id);
   if (el) {
     el.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        var addBtn = document.getElementById('btn-inline-add-preset');
-        if (addBtn) addBtn.click();
-      }
+      if (e.key === 'Enter') { var b = btn('btn-inline-add-preset'); if (b) b.click(); }
     });
   }
 });
 
-// ── Comp FPS Feature (Main Panel) ───────────────────────────
-
+// ── Comp FPS Presets ─────────────────────────────────────────
 var DEFAULT_FPS_PRESETS = [
   { id: 'f_24', fps: 24, name: '24' },
   { id: 'f_25', fps: 25, name: '25' },
   { id: 'f_30', fps: 30, name: '30' },
   { id: 'f_60', fps: 60, name: '60' }
 ];
-
 var fpsPresets = [];
+var activeFpsId = 'f_24';
 
 function loadFpsPresets() {
   fpsPresets = [];
   try {
     var raw = localStorage.getItem('kaycee_fps_presets');
-    if (raw) {
-      fpsPresets = JSON.parse(raw);
-    }
-  } catch (e) {
-    console.warn('[Kaycee] Error loading FPS presets:', e);
-  }
-
+    if (raw) fpsPresets = JSON.parse(raw);
+  } catch (e) {}
   if (!Array.isArray(fpsPresets) || fpsPresets.length === 0) {
     fpsPresets = JSON.parse(JSON.stringify(DEFAULT_FPS_PRESETS));
   }
 }
 
 function saveFpsPresets() {
-  try {
-    localStorage.setItem('kaycee_fps_presets', JSON.stringify(fpsPresets));
-  } catch (e) {
-    console.warn('[Kaycee] Error saving FPS presets:', e);
-  }
+  try { localStorage.setItem('kaycee_fps_presets', JSON.stringify(fpsPresets)); } catch (e) {}
 }
 
 function renderCompFpsButtons() {
-  var container = document.getElementById('comp-fps-buttons');
+  var container = btn('comp-fps-buttons');
   if (!container) return;
   container.innerHTML = '';
 
   if (fpsPresets.length === 0) {
     var emptyMsg = document.createElement('span');
-    emptyMsg.style.cssText = 'font-size:9px;color:var(--text-muted);grid-column:span 4;text-align:center;padding:6px 0;opacity:0.8;';
-    emptyMsg.textContent = 'No presets. Click + FPS to add one.';
+    emptyMsg.style.cssText = 'font-size:8.5px;color:rgba(255,255,255,0.75);grid-column:span 2;text-align:center;padding:6px 0;';
+    emptyMsg.textContent = 'No presets. Click + to add.';
     container.appendChild(emptyMsg);
     return;
   }
 
   fpsPresets.forEach(function (p, index) {
     var b = document.createElement('button');
-    b.className = 'comp-fps-btn';
+    b.className = 'comp-fps-btn' + (p.id === activeFpsId ? ' active' : '');
     var labelText = (p.name && p.name !== String(p.fps)) ? p.name : 'fps';
-    b.setAttribute('title', (p.name ? (p.name + ' (' + p.fps + ' fps)') : (p.fps + ' fps')) + ' | Right-click to delete');
+    b.setAttribute('title', p.fps + ' fps | Right-click to delete');
 
     var valSpan = document.createElement('span');
     valSpan.className = 'fps-btn-val';
@@ -905,11 +1325,9 @@ function renderCompFpsButtons() {
     unitSpan.className = 'fps-btn-unit';
     unitSpan.textContent = labelText;
 
-    // Corner delete badge
     var delBadge = document.createElement('span');
     delBadge.className = 'preset-badge-del';
     delBadge.textContent = '✕';
-    delBadge.setAttribute('title', 'Delete ' + p.fps + ' fps');
     delBadge.addEventListener('click', function (e) {
       e.stopPropagation();
       deleteFpsPresetByIndex(index);
@@ -919,24 +1337,17 @@ function renderCompFpsButtons() {
     b.appendChild(unitSpan);
     b.appendChild(delBadge);
 
-    // Click: ubah comp aktif atau comp dari precomp layer yang dipilih
     b.addEventListener('click', function () {
-      b.classList.add('resizing');
-      setTimeout(function () {
-        b.classList.remove('resizing');
-      }, 350);
-
-      runJSX('kaycee_setCompFps(' + p.fps + ')', function (res) {
-        var obj = parseResult(res);
-        if (obj && !obj.ok && obj.error) console.warn('[Kaycee]', obj.error);
-      });
+      activeFpsId = p.id;
+      renderCompFpsButtons();
+      var statFps = btn('comp-status-fps');
+      if (statFps) statFps.textContent = p.fps + ' fps';
+      runJSX('kaycee_setCompFps(' + p.fps + ')', parseResult);
     });
 
-    // Right-click: quick delete confirmation
     b.addEventListener('contextmenu', function (e) {
       e.preventDefault();
-      var desc = p.name ? (p.name + ' (' + p.fps + ' fps)') : (p.fps + ' fps');
-      if (confirm('Delete FPS preset "' + desc + '"?')) {
+      if (confirm('Delete FPS preset "' + p.fps + ' fps"?')) {
         deleteFpsPresetByIndex(index);
       }
     });
@@ -953,244 +1364,188 @@ function deleteFpsPresetByIndex(index) {
   }
 }
 
-// Toggle inline Add FPS drawer on main panel
 onBtn('btn-toggle-add-fps', function () {
-  var drawer = document.getElementById('inline-add-fps-box');
-  var btn    = document.getElementById('btn-toggle-add-fps');
-  var icon   = document.getElementById('toggle-fps-icon');
-  var text   = document.getElementById('toggle-fps-text');
-  var sec    = document.getElementById('section-comp-fps');
-
+  var drawer = btn('inline-add-fps-box');
+  var toggle = btn('btn-toggle-add-fps');
+  var icon   = btn('toggle-fps-icon');
+  var sec    = btn('section-comp-fps');
   if (!drawer) return;
 
   var isCollapsed = drawer.classList.contains('collapsed');
   if (isCollapsed) {
     drawer.classList.remove('collapsed');
-    if (btn) btn.classList.add('active');
-    if (icon) icon.textContent = '✕';
-    if (text) text.textContent = 'Close';
-    if (sec) sec.classList.add('edit-mode');
-    var fpsInput = document.getElementById('inline-fps-value');
+    if (toggle) toggle.classList.add('active');
+    if (icon)   icon.textContent = '✕';
+    if (sec)    sec.classList.add('edit-mode');
+    var fpsInput = btn('inline-fps-value');
     if (fpsInput) setTimeout(function () { fpsInput.focus(); }, 80);
   } else {
     drawer.classList.add('collapsed');
-    if (btn) btn.classList.remove('active');
-    if (icon) icon.textContent = '+';
-    if (text) text.textContent = 'FPS';
-    if (sec) sec.classList.remove('edit-mode');
+    if (toggle) toggle.classList.remove('active');
+    if (icon)   icon.textContent = '+';
+    if (sec)    sec.classList.remove('edit-mode');
   }
 });
 
-// "Get Active" button: reads active comp FPS from AE directly
 onBtn('btn-get-current-fps', function () {
   runJSX('kaycee_getCompFps()', function (res) {
     var obj = parseResult(res);
     if (obj && obj.ok) {
-      var fpsInput  = document.getElementById('inline-fps-value');
-      var nameInput = document.getElementById('inline-fps-name');
-
-      // Round to 3 decimal places if float (e.g. 23.976, 29.97, 59.94)
-      var fpsVal = Math.round(obj.frameRate * 1000) / 1000;
+      var fpsInput  = btn('inline-fps-value');
+      var nameInput = btn('inline-fps-name');
+      var fpsVal    = Math.round(obj.frameRate * 1000) / 1000;
       if (fpsInput) fpsInput.value = fpsVal;
-
       if (nameInput && !nameInput.value) {
         if (Math.abs(fpsVal - 23.976) < 0.01) nameInput.value = '23.98';
-        else if (Math.abs(fpsVal - 24) < 0.001) nameInput.value = 'Film';
-        else if (Math.abs(fpsVal - 25) < 0.001) nameInput.value = 'PAL';
-        else if (Math.abs(fpsVal - 29.97) < 0.01) nameInput.value = 'NTSC';
-        else if (Math.abs(fpsVal - 30) < 0.001) nameInput.value = '30';
-        else if (Math.abs(fpsVal - 59.94) < 0.01) nameInput.value = '59.94';
-        else if (Math.abs(fpsVal - 60) < 0.001) nameInput.value = '60';
+        else if (fpsVal === 24) nameInput.value = 'Film';
+        else if (fpsVal === 25) nameInput.value = 'PAL';
+        else if (fpsVal === 30) nameInput.value = '30';
+        else if (fpsVal === 60) nameInput.value = '60';
         else nameInput.value = fpsVal + ' fps';
       }
-    } else {
-      console.warn('[Kaycee] No active comp open in AE');
     }
   });
 });
 
-// Inline Add FPS submit button
 onBtn('btn-inline-add-fps', function () {
-  var nameInput = document.getElementById('inline-fps-name');
-  var valInput  = document.getElementById('inline-fps-value');
-
+  var nameInput = btn('inline-fps-name');
+  var valInput  = btn('inline-fps-value');
   var name = (nameInput.value || '').trim();
   var val  = parseFloat(valInput.value);
-
-  if (isNaN(val) || val <= 0) {
-    if (valInput) valInput.focus();
-    return;
-  }
-
-  // Round to 3 decimal places
+  if (isNaN(val) || val <= 0) { if (valInput) valInput.focus(); return; }
   val = Math.round(val * 1000) / 1000;
+  if (!name) name = String(val);
 
-  if (!name) {
-    name = String(val);
-  }
-
-  var newPreset = {
-    id: 'f_' + Date.now(),
-    name: name,
-    fps: val
-  };
-
-  fpsPresets.push(newPreset);
+  var f = { id: 'f_' + Date.now(), name: name, fps: val };
+  fpsPresets.push(f);
+  activeFpsId = f.id;
   saveFpsPresets();
-
   if (nameInput) nameInput.value = '';
   if (valInput) valInput.value = '';
-
   renderCompFpsButtons();
 });
 
-// Restore default FPS presets
 onBtn('btn-restore-fps-defaults', function () {
   fpsPresets = JSON.parse(JSON.stringify(DEFAULT_FPS_PRESETS));
+  activeFpsId = 'f_24';
   saveFpsPresets();
   renderCompFpsButtons();
 });
 
-// Enter key support in inline add FPS form
 ['inline-fps-name', 'inline-fps-value'].forEach(function (id) {
-  var el = document.getElementById(id);
+  var el = btn(id);
   if (el) {
     el.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        var addBtn = document.getElementById('btn-inline-add-fps');
-        if (addBtn) addBtn.click();
-      }
+      if (e.key === 'Enter') { var b = btn('btn-inline-add-fps'); if (b) b.click(); }
     });
   }
 });
 
-// ── Save / Load ──────────────────────────────────────────────
+// ── Top Navbar & Tab Switching + Engine Mirrors ──────────────
+var TAB_SUBTITLES = {
+  'tab-tools': 'ケイシー · AE Toolkit',
+  'tab-audio': 'ケイシー · Audio AI',
+  'tab-bg':    'ケイシー · Bg Remover'
+};
 
-/**
- * Save all settings.
- * Non-file settings go to localStorage; background file data goes to IndexedDB.
- */
-function saveSettings() {
-  // 1. Non-file settings → localStorage (fast, small)
-  var settings = {
-    bgFileType:     pendingFileType || null,
-    blurAmount:     sliderBlur.value,
-    overlayOpacity: sliderOverlay.value,
-    btnBlur:        sliderBtnBlur.value,
-    fontColor:      fontColorInput.value,
-    hasBg:          !!pendingFileDataURL
-  };
-  try {
-    localStorage.setItem('kaycee_settings', JSON.stringify(settings));
-  } catch (e) {
-    console.warn('[Kaycee] localStorage save error:', e);
-  }
-
-  // 2. Background file data → IndexedDB (handles large base64)
-  if (pendingFileDataURL) {
-    dbPut('bgFileDataURL', pendingFileDataURL);
-  } else {
-    dbDelete('bgFileDataURL');
-  }
-}
-
-/**
- * Load all settings on startup.
- * Restores sliders/colors from localStorage, then loads bg file from IndexedDB.
- */
-function loadSettings() {
-  // 1. Non-file settings from localStorage
-  var settings = {};
-  try {
-    var raw = localStorage.getItem('kaycee_settings');
-    if (raw) settings = JSON.parse(raw);
-  } catch (e) {
-    console.warn('[Kaycee] localStorage load error:', e);
-  }
-
-  if (settings.blurAmount !== undefined) {
-    sliderBlur.value = settings.blurAmount;
-    valBlur.textContent = settings.blurAmount + 'px';
-    document.documentElement.style.setProperty('--blur-amount', settings.blurAmount + 'px');
-  }
-  updateSliderFill(sliderBlur);
-
-  if (settings.overlayOpacity !== undefined) {
-    sliderOverlay.value = settings.overlayOpacity;
-    valOverlay.textContent = settings.overlayOpacity + '%';
-    document.documentElement.style.setProperty('--overlay-opacity', (settings.overlayOpacity / 100).toFixed(2));
-  }
-  updateSliderFill(sliderOverlay);
-
-  if (settings.btnBlur !== undefined) {
-    sliderBtnBlur.value = settings.btnBlur;
-    valBtnBlur.textContent = settings.btnBlur + 'px';
-    document.documentElement.style.setProperty('--btn-blur', settings.btnBlur + 'px');
-  }
-  updateSliderFill(sliderBtnBlur);
-
-  var activeColor = settings.fontColor || DEFAULT_FONT_COLOR;
-  fontColorInput.value = activeColor;
-  applyFontColor(activeColor);
-
-  // 2. Background file from IndexedDB (async — may be large)
-  if (settings.hasBg) {
-    dbGet('bgFileDataURL', function (dataURL) {
-      if (dataURL) {
-        pendingFileDataURL = dataURL;
-        pendingFileType    = settings.bgFileType || 'image';
-        updateBgFileInfo(pendingFileType === 'video' ? 'Saved Video' : 'Saved Image', pendingFileType);
-        applyBackground();
-      } else {
-        updateBgFileInfo('Default Dark', null);
-      }
-    });
-  } else {
-    updateBgFileInfo('Default Dark', null);
-  }
-
-  // 3. Comp size & FPS presets
-  loadCompPresets();
-  renderCompPresetButtons();
-  loadFpsPresets();
-  renderCompFpsButtons();
-}
-
-// ── Top Navbar & Tabs ────────────────────────────────────────
 function initNavTabs() {
   var navBtns = document.querySelectorAll('.nav-btn');
-  navBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
+  navBtns.forEach(function (navBtn) {
+    navBtn.addEventListener('click', function () {
       var targetTabId = this.getAttribute('data-tab');
       if (!targetTabId) return;
 
-      // Update active nav button
       navBtns.forEach(function (b) { b.classList.remove('active'); });
       this.classList.add('active');
 
-      // Update active tab content
-      var tabContents = document.querySelectorAll('.tab-content');
-      tabContents.forEach(function (tc) { tc.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function (tc) {
+        tc.classList.remove('active');
+      });
+      var targetContent = btn(targetTabId);
+      if (targetContent) targetContent.classList.add('active');
 
-      var targetContent = document.getElementById(targetTabId);
-      if (targetContent) {
-        targetContent.classList.add('active');
+      var sub = btn('brand-subtitle');
+      if (sub && TAB_SUBTITLES[targetTabId]) {
+        sub.textContent = TAB_SUBTITLES[targetTabId];
       }
 
-      // If switching to Audio AI, auto-detect layer
       if (targetTabId === 'tab-audio' && window.KayceeAudioSeparator) {
-        window.KayceeAudioSeparator.detect();
+        window.KayceeAudioSeparator.detect(function (res) {
+          var titleEl = btn('audio-layer-title');
+          var trackEl = btn('audio-queue-track');
+          if (res && res.ok && res.layerName) {
+            if (titleEl) titleEl.textContent = res.layerName;
+            if (trackEl) trackEl.textContent = res.layerName;
+          }
+        });
       }
 
-      // If switching to Bg Remover, auto-detect layer
       if (targetTabId === 'tab-bg' && window.KayceeBgRemover) {
-        window.KayceeBgRemover.detect();
+        window.KayceeBgRemover.detect(function (res) {
+          var titleEl = btn('bg-layer-title');
+          var clipEl  = btn('bg-source-clip');
+          if (res && res.ok && res.layerName) {
+            if (titleEl) titleEl.textContent = res.layerName;
+            if (clipEl)  clipEl.textContent  = res.layerName;
+          }
+        });
       }
     });
   });
 }
 
-// ── AI Cache & Temporary Storage Management ─────────────────
+function initAiCardMirrors() {
+  onBtn('model-card-fast', function () {
+    var b = btn('audio-active-engine-badge');
+    var s = btn('audio-active-engine-sub');
+    if (b) b.textContent = 'UVR MDX · Speed ✓';
+    if (s) s.textContent = 'Low VRAM · ~4s per minute';
+  });
+  onBtn('model-card-quality', function () {
+    var b = btn('audio-active-engine-badge');
+    var s = btn('audio-active-engine-sub');
+    if (b) b.textContent = 'BS-RoFormer SDR ✓';
+    if (s) s.textContent = 'Studio Stems · High Precision';
+  });
+  onBtn('bg-model-card-isnet', function () {
+    var b = btn('bg-active-engine-badge');
+    var s = btn('bg-active-engine-sub');
+    var r = btn('bg-right-res');
+    if (b) b.textContent = 'IS-Net DIS · Hair ✓';
+    if (s) s.textContent = 'Balanced · Clean Hair Edges';
+    if (r) r.textContent = '1024 px';
+  });
+  onBtn('bg-model-card-birefnet', function () {
+    var b = btn('bg-active-engine-badge');
+    var s = btn('bg-active-engine-sub');
+    var r = btn('bg-right-res');
+    if (b) b.textContent = 'BiRefNet 1024px ✓';
+    if (s) s.textContent = 'Ultra Cutout · Studio Edge';
+    if (r) r.textContent = '1024 px SOTA';
+  });
+
+  // Mirror status percent texts dynamically without polling
+  if (typeof MutationObserver === 'function') {
+    var aPct = btn('audio-status-percent');
+    var aQ   = btn('audio-queue-status');
+    if (aPct && aQ) {
+      new MutationObserver(function () {
+        aQ.textContent = aPct.textContent;
+      }).observe(aPct, { childList: true, characterData: true, subtree: true });
+    }
+    var bPct = btn('bg-status-percent');
+    var bS   = btn('bg-source-status');
+    if (bPct && bS) {
+      new MutationObserver(function () {
+        bS.textContent = bPct.textContent;
+      }).observe(bPct, { childList: true, characterData: true, subtree: true });
+    }
+  }
+}
+
+// ── AI Cache & Temp Storage Management ───────────────────────
+onBtn('btn-clear-temp-cache', clearTempCache);
+onBtn('btn-open-temp-folder', openTempFolder);
 
 function getDirectorySize(dirPath) {
   var total = 0;
@@ -1199,11 +1554,8 @@ function getDirectorySize(dirPath) {
     var entries = fs.readdirSync(dirPath, { withFileTypes: true });
     for (var i = 0; i < entries.length; i++) {
       var full = path.join(dirPath, entries[i].name);
-      if (entries[i].isDirectory()) {
-        total += getDirectorySize(full);
-      } else {
-        try { total += fs.statSync(full).size; } catch (e) {}
-      }
+      if (entries[i].isDirectory()) total += getDirectorySize(full);
+      else { try { total += fs.statSync(full).size; } catch (e) {} }
     }
   } catch (e) {}
   return total;
@@ -1219,14 +1571,7 @@ function formatBytesReadable(bytes) {
 function updateCacheStats() {
   if (!os || !fs || !path) return;
   var tmp = os.tmpdir();
-
-  // 1. Cutouts cache size
-  var cutoutsDir = path.join(tmp, 'kaycee_cutouts');
-  var cutoutsSize = getDirectorySize(cutoutsDir);
-  var elCutouts = document.getElementById('cache-size-cutouts');
-  if (elCutouts) elCutouts.textContent = formatBytesReadable(cutoutsSize);
-
-  // 2. Audio stems cache size
+  var cutoutsSize = getDirectorySize(path.join(tmp, 'kaycee_cutouts'));
   var stemsSize = 0;
   try {
     var items = fs.readdirSync(tmp);
@@ -1236,19 +1581,23 @@ function updateCacheStats() {
       }
     }
   } catch (e) {}
-  var elStems = document.getElementById('cache-size-stems');
-  if (elStems) elStems.textContent = formatBytesReadable(stemsSize);
+
+  var cStr = formatBytesReadable(cutoutsSize);
+  var sStr = formatBytesReadable(stemsSize);
+
+  if (btn('cache-size-cutouts'))    btn('cache-size-cutouts').textContent    = cStr;
+  if (btn('cache-size-stems'))      btn('cache-size-stems').textContent      = sStr;
+  if (btn('cache-compact-summary')) btn('cache-compact-summary').textContent = cStr + ' · ' + sStr;
+  if (btn('audio-right-cache'))     btn('audio-right-cache').textContent     = sStr;
+  if (btn('bg-right-cache'))        btn('bg-right-cache').textContent        = cStr;
 }
 
 function deleteFolderRecursive(folderPath) {
   if (fs && fs.existsSync(folderPath)) {
     fs.readdirSync(folderPath).forEach(function (file) {
-      var curPath = path.join(folderPath, file);
-      if (fs.lstatSync(curPath).isDirectory()) {
-        deleteFolderRecursive(curPath);
-      } else {
-        fs.unlinkSync(curPath);
-      }
+      var cur = path.join(folderPath, file);
+      if (fs.lstatSync(cur).isDirectory()) deleteFolderRecursive(cur);
+      else fs.unlinkSync(cur);
     });
     fs.rmdirSync(folderPath);
   }
@@ -1258,39 +1607,26 @@ function clearTempCache() {
   if (!os || !fs || !path) return;
   var tmp = os.tmpdir();
   var count = 0;
-
-  // Clear cutouts
   var cutoutsDir = path.join(tmp, 'kaycee_cutouts');
   if (fs.existsSync(cutoutsDir)) {
     try {
-      var files = fs.readdirSync(cutoutsDir);
-      for (var i = 0; i < files.length; i++) {
-        try {
-          fs.unlinkSync(path.join(cutoutsDir, files[i]));
-          count++;
-        } catch (e) {}
-      }
+      fs.readdirSync(cutoutsDir).forEach(function (f) {
+        try { fs.unlinkSync(path.join(cutoutsDir, f)); count++; } catch (e) {}
+      });
     } catch (e) {}
   }
-
-  // Clear audio stems folders
   try {
-    var items = fs.readdirSync(tmp);
-    for (var j = 0; j < items.length; j++) {
-      if (items[j].indexOf('kaycee_stems_') === 0) {
-        var folder = path.join(tmp, items[j]);
+    fs.readdirSync(tmp).forEach(function (item) {
+      if (item.indexOf('kaycee_stems_') === 0) {
+        var folder = path.join(tmp, item);
         try {
-          if (fs.rmSync) {
-            fs.rmSync(folder, { recursive: true, force: true });
-          } else {
-            deleteFolderRecursive(folder);
-          }
+          if (fs.rmSync) fs.rmSync(folder, { recursive: true, force: true });
+          else deleteFolderRecursive(folder);
           count++;
         } catch (e) {}
       }
-    }
+    });
   } catch (e) {}
-
   updateCacheStats();
   alert('🧹 Cache temporary AI berhasil dibersihkan! (' + count + ' item dihapus)');
 }
@@ -1298,11 +1634,8 @@ function clearTempCache() {
 function openTempFolder() {
   if (!os || !child_process) return;
   var tmp = os.tmpdir();
-  if (process.platform === 'win32') {
-    child_process.exec('explorer "' + tmp + '"');
-  } else if (process.platform === 'darwin') {
-    child_process.exec('open "' + tmp + '"');
-  }
+  if (process.platform === 'win32') child_process.exec('explorer "' + tmp + '"');
+  else if (process.platform === 'darwin') child_process.exec('open "' + tmp + '"');
 }
 
 function autoCleanOldCache() {
@@ -1310,37 +1643,26 @@ function autoCleanOldCache() {
   var tmp = os.tmpdir();
   var maxAgeMs = 24 * 60 * 60 * 1000;
   var now = Date.now();
-
   try {
-    var items = fs.readdirSync(tmp);
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].indexOf('kaycee_stems_') === 0) {
-        var folder = path.join(tmp, items[i]);
+    fs.readdirSync(tmp).forEach(function (item) {
+      if (item.indexOf('kaycee_stems_') === 0) {
+        var folder = path.join(tmp, item);
         try {
-          var stat = fs.statSync(folder);
-          if (now - stat.mtimeMs > maxAgeMs) {
-            if (fs.rmSync) {
-              fs.rmSync(folder, { recursive: true, force: true });
-            } else {
-              deleteFolderRecursive(folder);
-            }
+          if (now - fs.statSync(folder).mtimeMs > maxAgeMs) {
+            if (fs.rmSync) fs.rmSync(folder, { recursive: true, force: true });
+            else deleteFolderRecursive(folder);
           }
         } catch (e) {}
       }
-    }
-
+    });
     var cutoutsDir = path.join(tmp, 'kaycee_cutouts');
     if (fs.existsSync(cutoutsDir)) {
-      var cFiles = fs.readdirSync(cutoutsDir);
-      for (var k = 0; k < cFiles.length; k++) {
-        var cPath = path.join(cutoutsDir, cFiles[k]);
+      fs.readdirSync(cutoutsDir).forEach(function (f) {
+        var cPath = path.join(cutoutsDir, f);
         try {
-          var cStat = fs.statSync(cPath);
-          if (now - cStat.mtimeMs > maxAgeMs) {
-            fs.unlinkSync(cPath);
-          }
+          if (now - fs.statSync(cPath).mtimeMs > maxAgeMs) fs.unlinkSync(cPath);
         } catch (e) {}
-      }
+      });
     }
   } catch (e) {}
 }
@@ -1349,13 +1671,9 @@ function autoCleanOldCache() {
 loadSettings();
 initPrecompModal();
 initNavTabs();
+initAiCardMirrors();
 autoCleanOldCache();
+updateCacheStats();
 
-if (window.KayceeAudioSeparator) {
-  window.KayceeAudioSeparator.init();
-}
-
-if (window.KayceeBgRemover) {
-  window.KayceeBgRemover.init();
-}
-
+if (window.KayceeAudioSeparator) window.KayceeAudioSeparator.init();
+if (window.KayceeBgRemover)      window.KayceeBgRemover.init();

@@ -34,11 +34,11 @@
           <Geometry>
             <Size>
               <Height>520</Height>
-              <Width>280</Width>
+              <Width>620</Width>
             </Size>
             <MinSize>
-              <Height>400</Height>
-              <Width>240</Width>
+              <Height>420</Height>
+              <Width>260</Width>
             </MinSize>
           </Geometry>
           <Icons>

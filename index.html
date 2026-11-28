@@ -6,560 +6,768 @@
   <title>Kaycee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body class="mascot-tight-active">
 
-  <!-- Background Layer -->
-  <div id="bg-layer"></div>
+  <!-- Background Layer (Default Anime Sky or User Media) -->
+  <div id="bg-layer" class="has-image"></div>
   <div id="bg-overlay"></div>
 
-  <!-- Main Panel -->
-  <div id="main-panel">
+  <!-- Unified Frosted Glass Shell -->
+  <div id="main-panel" class="frosted-shell">
 
-    <!-- Header — centered title -->
-    <div id="header">
-      <span class="title">Kaycee</span>
-    </div>
-
-    <!-- Top Navigation Bar -->
-    <div id="nav-bar" class="nav-bar">
-      <button id="nav-btn-tools" class="nav-btn active" data-tab="tab-tools" title="Main Composition & Layer Tools">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="7"></rect>
-          <rect x="14" y="3" width="7" height="7"></rect>
-          <rect x="14" y="14" width="7" height="7"></rect>
-          <rect x="3" y="14" width="7" height="7"></rect>
-        </svg>
-        <span>Tools</span>
-      </button>
-      <button id="nav-btn-audio" class="nav-btn" data-tab="tab-audio" title="AI Audio Separation (Vocals & Music)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 18V5l12-2v13"></path>
-          <circle cx="6" cy="18" r="3"></circle>
-          <circle cx="18" cy="16" r="3"></circle>
-        </svg>
-        <span>Audio AI</span>
-      </button>
-      <button id="nav-btn-bg" class="nav-btn" data-tab="tab-bg" title="AI Image Background Remover (Cutout)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="6" cy="6" r="3"></circle>
-          <circle cx="6" cy="18" r="3"></circle>
-          <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-          <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-          <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-        </svg>
-        <span>Bg Remover</span>
-      </button>
-    </div>
-
-    <hr class="divider" />
-
-    <!-- TAB 1: MAIN TOOLS -->
-    <div id="tab-tools" class="tab-content active">
-
-      <!-- COMPOSITION -->
-      <div id="section-comp" class="section-wrap">
-        <div class="section-label">Composition</div>
-        <div class="row stretch">
-          <button id="btn-precomp" title="Pre-Comp individually | Shift: into one | Ctrl: custom name">Pre-Comp</button>
-          <button id="btn-mt"      title="Twixtor Pro | Shift: Motion Tile">M / T</button>
-        </div>
-        <div class="row stretch">
-          <button id="btn-trim-remap" title="Trim selected layer's out-point to its last Time Remap keyframe">Trim Remap</button>
-        </div>
+    <!-- Top Header Bar -->
+    <div id="header" class="shell-header">
+      <div class="brand-stack">
+        <span class="title">kaycee</span>
+        <span id="brand-subtitle" class="brand-subtitle">ケイシー · AE Toolkit</span>
       </div>
 
-    <hr class="divider" />
-
-    <!-- COMP SIZE -->
-    <div id="section-comp-size" class="section-wrap">
-      <div class="comp-size-header-bar">
-        <div class="section-label">Comp Size</div>
-        <button id="btn-toggle-add-preset" class="comp-tool-btn" title="Add / Configure presets">
-          <span id="toggle-preset-icon">+</span>
-          <span id="toggle-preset-text">Preset</span>
+      <!-- Top Navigation Pill Bar -->
+      <div id="nav-bar" class="nav-bar">
+        <button id="nav-btn-tools" class="nav-btn active" data-tab="tab-tools" title="Main Composition & Layer Tools">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>Tools</span>
         </button>
-      </div>
-
-      <!-- Quick Preset Buttons Grid (One-click resize in AE) -->
-      <div id="comp-preset-buttons" class="comp-preset-grid">
-        <!-- Dynamically rendered: 16:9, 9:16, 1:1, 4:5, etc. -->
-      </div>
-
-      <!-- Inline Add Preset Drawer -->
-      <div id="inline-add-preset-box" class="inline-add-preset-box collapsed">
-        <div class="inline-add-title-row">
-          <span class="inline-add-title">Add Size Preset</span>
-          <button id="btn-get-current-comp" class="inline-action-btn" title="Read current active comp dimensions from AE">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="10"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-            <span>Get Active</span>
-          </button>
-        </div>
-
-        <div class="inline-form-row">
-          <input type="text" id="inline-preset-name" placeholder="Name (e.g. 4K, Reels, 21:9)" maxlength="16" />
-        </div>
-
-        <div class="inline-form-row-dims">
-          <div class="dim-input-wrap">
-            <span class="dim-tag">W</span>
-            <input type="number" id="inline-preset-width" placeholder="1920" min="1" max="16384" />
-          </div>
-          <span class="dim-multiply">×</span>
-          <div class="dim-input-wrap">
-            <span class="dim-tag">H</span>
-            <input type="number" id="inline-preset-height" placeholder="1080" min="1" max="16384" />
-          </div>
-          <button id="btn-inline-add-preset" class="btn-inline-submit" title="Add preset button">+ Add</button>
-        </div>
-
-        <div class="inline-footer-row">
-          <span class="inline-tip">Tip: Right-click button to delete</span>
-          <button id="btn-restore-comp-defaults" class="inline-link-btn" title="Restore default presets">Defaults</button>
-        </div>
-      </div>
-    </div>
-
-    <hr class="divider" />
-
-    <!-- COMP FPS -->
-    <div id="section-comp-fps" class="section-wrap">
-      <div class="comp-size-header-bar">
-        <div class="section-label">Comp FPS</div>
-        <button id="btn-toggle-add-fps" class="comp-tool-btn" title="Add / Configure FPS presets">
-          <span id="toggle-fps-icon">+</span>
-          <span id="toggle-fps-text">FPS</span>
+        <button id="nav-btn-audio" class="nav-btn" data-tab="tab-audio" title="AI Audio Separation (Vocals & Music)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+          <span>Audio AI</span>
         </button>
-      </div>
-
-      <!-- Quick Preset Buttons Grid (One-click frame rate in AE) -->
-      <div id="comp-fps-buttons" class="comp-fps-grid">
-        <!-- Dynamically rendered: 24, 25, 30, 60, etc. -->
-      </div>
-
-      <!-- Inline Add FPS Drawer -->
-      <div id="inline-add-fps-box" class="inline-add-preset-box collapsed">
-        <div class="inline-add-title-row">
-          <span class="inline-add-title">Add FPS Preset</span>
-          <button id="btn-get-current-fps" class="inline-action-btn" title="Read current active comp FPS from AE">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="10"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-            <span>Get Active</span>
-          </button>
-        </div>
-
-        <div class="inline-form-row">
-          <input type="text" id="inline-fps-name" placeholder="Label (optional, e.g. Film, PAL)" maxlength="16" />
-        </div>
-
-        <div class="inline-form-row-dims">
-          <div class="dim-input-wrap">
-            <span class="dim-tag">FPS</span>
-            <input type="number" id="inline-fps-value" placeholder="24" step="any" min="1" max="999" />
-          </div>
-          <button id="btn-inline-add-fps" class="btn-inline-submit" title="Add FPS button">+ Add</button>
-        </div>
-
-        <div class="inline-footer-row">
-          <span class="inline-tip">Tip: Right-click button to delete</span>
-          <button id="btn-restore-fps-defaults" class="inline-link-btn" title="Restore default FPS presets">Defaults</button>
-        </div>
-      </div>
-    </div>
-
-    <hr class="divider" />
-
-    <!-- LAYERS -->
-    <div id="section-layers" class="section-wrap">
-      <div class="section-label">Layers</div>
-      <div class="layers-inner">
-        <div class="col-actions">
-          <button id="btn-null"    title="Add Null + parent selected | Shift: Adjustment Layer">NULL / ADJ</button>
-          <button id="btn-sld"     title="Add Solid | Shift: Add Camera">SLD / CMRA</button>
-          <button id="btn-opacity" title="Apply opacity to selected layers">Opacity</button>
-          <button id="btn-fit"     title="Fill comp horizontally (keep ratio) | Shift: Fill vertically">Fit to Comp</button>
-        </div>
-        <div class="dpad">
-          <button id="dpad-tl">↖</button>
-          <button id="dpad-tm">↑</button>
-          <button id="dpad-tr">↗</button>
-          <button id="dpad-ml">←</button>
-          <button id="dpad-mc" class="center">◎</button>
-          <button id="dpad-mr">→</button>
-          <button id="dpad-bl">↙</button>
-          <button id="dpad-bm">↓</button>
-          <button id="dpad-br">↘</button>
-        </div>
-      </div>
-    </div>
-
-    <hr class="divider" />
-
-    <!-- OPACITY -->
-    <div id="section-opacity" class="section-wrap">
-      <label for="opacity-input">Opacity %</label>
-      <input id="opacity-input" type="number" value="100" min="0" max="100" />
-    </div>
-
-    </div> <!-- /#tab-tools -->
-
-    <!-- TAB 2: AI AUDIO SEPARATION -->
-    <div id="tab-audio" class="tab-content">
-
-      <!-- AI Model Selection -->
-      <div class="section-wrap">
-        <div class="section-label">AI Model</div>
-        <div class="model-select-grid">
-          <!-- Fast Quality -->
-          <div class="model-card active" id="model-card-fast" data-model="fast">
-            <div class="model-title">⚡ Fast Quality</div>
-          </div>
-
-          <!-- Studio Quality -->
-          <div class="model-card" id="model-card-quality" data-model="quality">
-            <div class="model-title">👑 Studio Quality</div>
-          </div>
-        </div>
-      </div>
-
-      <hr class="divider" />
-
-      <!-- Stem Options -->
-      <div class="section-wrap">
-        <div class="section-label">Output Options</div>
-        <div class="audio-options-list">
-          <label class="audio-checkbox-label">
-            <input type="checkbox" id="chk-audio-mute-original" checked />
-            <span>Mute original layer in AE</span>
-          </label>
-          <div class="audio-checkbox-group">
-            <label class="audio-checkbox-label">
-              <input type="checkbox" id="chk-audio-import-vocals" checked />
-              <span>Import Vocal</span>
-            </label>
-            <label class="audio-checkbox-label">
-              <input type="checkbox" id="chk-audio-import-inst" checked />
-              <span>Import Music</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <hr class="divider" />
-
-      <!-- Execution & Progress -->
-      <div class="section-wrap">
-        <button id="btn-audio-separate" class="btn-audio-primary" title="Separate Audio and Import to Timeline">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <button id="nav-btn-bg" class="nav-btn" data-tab="tab-bg" title="AI Image Background Remover (Cutout)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="6" cy="6" r="3"></circle>
             <circle cx="6" cy="18" r="3"></circle>
             <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
             <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
             <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
           </svg>
-          <span id="btn-audio-separate-text">Separate Audio & Import</span>
+          <span>Bg Remover</span>
         </button>
-
-        <!-- Progress Box -->
-        <div id="audio-status-box" class="audio-status-box collapsed">
-          <div class="audio-status-header">
-            <span id="audio-status-text">Ready</span>
-            <span id="audio-status-percent">0%</span>
-          </div>
-          <div class="audio-progress-bar-wrap">
-            <div id="audio-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
-          </div>
-        </div>
       </div>
-
-    </div> <!-- /#tab-audio -->
-
-    <!-- TAB 3: AI IMAGE BACKGROUND REMOVER -->
-    <div id="tab-bg" class="tab-content">
-
-      <!-- AI Model Selection -->
-      <div class="section-wrap">
-        <div class="section-label">AI Model</div>
-        <div class="model-select-grid">
-          <!-- Detail Quality (IS-Net DIS) -->
-          <div class="model-card active" id="bg-model-card-isnet" data-model="isnet" title="Spesialis rambut halus, bulu, kaca transparan & detail tipis (IS-Net DIS)">
-            <div class="model-title">✂️ Detail Quality</div>
-          </div>
-
-          <!-- Ultra Quality (BiRefNet Flagship) -->
-          <div class="model-card" id="bg-model-card-birefnet" data-model="birefnet" title="Model SOTA Flagship terbaik untuk objek, produk & studio compositing (BiRefNet 1024px)">
-            <div class="model-title">👑 Ultra Quality</div>
-          </div>
-        </div>
-      </div>
-
-
-
-      <hr class="divider" />
-
-      <!-- Output Options -->
-      <div class="section-wrap">
-        <div class="section-label">Output Options</div>
-        <div class="audio-options-list">
-          <label class="audio-checkbox-label">
-            <input type="checkbox" id="chk-bg-hide-original" checked />
-            <span>Hide original layer in AE timeline</span>
-          </label>
-        </div>
-      </div>
-
-      <hr class="divider" />
-
-      <!-- Execution & Progress -->
-      <div class="section-wrap">
-        <button id="btn-bg-remove" class="btn-audio-primary" title="Remove Background and Import Cutout to Timeline">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="6" cy="6" r="3"></circle>
-            <circle cx="6" cy="18" r="3"></circle>
-            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-          </svg>
-          <span id="btn-bg-remove-text">Remove Background & Import</span>
-        </button>
-
-        <!-- Progress Box -->
-        <div id="bg-status-box" class="audio-status-box collapsed">
-          <div class="audio-status-header">
-            <span id="bg-status-text">Ready</span>
-            <span id="bg-status-percent">0%</span>
-          </div>
-          <div class="audio-progress-bar-wrap">
-            <div id="bg-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
-          </div>
-        </div>
-      </div>
-
-    </div> <!-- /#tab-bg -->
-
-    <hr class="divider" />
-
-    <!-- FOOTER -->
-    <div id="footer">
-      <button id="btn-trash"  class="icon-btn danger" title="Delete selected layers">🗑</button>
-      <button id="btn-shield" class="icon-btn"        title="Toggle lock">🛡</button>
-      <button id="btn-gear"   class="icon-btn"        title="Settings">⚙</button>
-      <span class="spacer"></span>
     </div>
 
-  </div>
+    <!-- Subtle Vertical Japanese Tag in Sky Corridor -->
+    <div id="jp-side-tag" class="jp-side-tag" aria-hidden="true">ケイシー</div>
 
-  <!-- SETTINGS PANEL -->
-  <div id="settings-panel">
+    <!-- Workspace Stage (Tight-Wrap Left Column + Right Column around Center Mascot) -->
+    <div class="workspace-stage">
 
-    <!-- Header with icon & close -->
-    <div class="settings-header">
+      <!-- TAB 1: MAIN TOOLS -->
+      <div id="tab-tools" class="tab-content active">
+        <div class="tight-columns">
+          <!-- LEFT COLUMN -->
+          <div class="tight-col-left">
+
+            <!-- L1: COMPOSITION -->
+            <div id="section-comp" class="glass-card card-l1">
+              <div class="card-label">Composition</div>
+              <div class="comp-trio-row">
+                <button id="btn-precomp" class="pill-btn active-clear" title="Pre-Comp individually | Shift: into one | Ctrl/Right-click: custom name">Pre-Comp</button>
+                <button id="btn-mt" class="pill-btn" title="Twixtor Pro | Shift: Motion Tile">M / T</button>
+                <button id="btn-trim-remap" class="pill-btn" title="Trim selected layer's out-point to its last Time Remap keyframe">Trim Remap</button>
+              </div>
+            </div>
+
+            <!-- L2: COMP FPS -->
+            <div id="section-comp-fps" class="glass-card card-l2">
+              <div class="card-header-bar">
+                <span class="card-label">Comp FPS</span>
+                <button id="btn-toggle-add-fps" class="mini-plus-btn" title="Add / Configure FPS presets">
+                  <span id="toggle-fps-icon">+</span>
+                </button>
+              </div>
+              <div id="comp-fps-buttons" class="comp-fps-grid">
+                <!-- Rendered by main.js: 24, 25, 30, 60... -->
+              </div>
+              <div id="inline-add-fps-box" class="inline-add-preset-box collapsed">
+                <div class="inline-add-title-row">
+                  <span class="inline-add-title">Add FPS</span>
+                  <button id="btn-get-current-fps" class="inline-action-btn" title="Read active comp FPS from AE">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span>Active</span>
+                  </button>
+                </div>
+                <div class="inline-form-row">
+                  <input type="text" id="inline-fps-name" placeholder="Label (optional)" maxlength="16" />
+                </div>
+                <div class="inline-form-row-dims">
+                  <div class="dim-input-wrap">
+                    <span class="dim-tag">FPS</span>
+                    <input type="number" id="inline-fps-value" placeholder="24" step="any" min="1" max="999" />
+                  </div>
+                  <button id="btn-inline-add-fps" class="btn-inline-submit">+ Add</button>
+                </div>
+                <div class="inline-footer-row">
+                  <span class="inline-tip">Right-click pill to remove</span>
+                  <button id="btn-restore-fps-defaults" class="inline-link-btn">Defaults</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- L3: COMP SIZE -->
+            <div id="section-comp-size" class="glass-card card-l3">
+              <div class="card-header-bar">
+                <span class="card-label">Comp Size</span>
+                <button id="btn-toggle-add-preset" class="mini-plus-btn" title="Add / Configure size presets">
+                  <span id="toggle-preset-icon">+</span>
+                </button>
+              </div>
+              <div id="comp-preset-buttons" class="comp-preset-grid">
+                <!-- Rendered by main.js: 16:9, 9:16, 1:1, 4:5... -->
+              </div>
+              <div id="inline-add-preset-box" class="inline-add-preset-box collapsed">
+                <div class="inline-add-title-row">
+                  <span class="inline-add-title">Add Size</span>
+                  <button id="btn-get-current-comp" class="inline-action-btn" title="Read active comp size from AE">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span>Active</span>
+                  </button>
+                </div>
+                <div class="inline-form-row">
+                  <input type="text" id="inline-preset-name" placeholder="Name (e.g. 4K, Reels)" maxlength="16" />
+                </div>
+                <div class="inline-form-row-dims">
+                  <div class="dim-input-wrap">
+                    <span class="dim-tag">W</span>
+                    <input type="number" id="inline-preset-width" placeholder="1920" min="1" max="16384" />
+                  </div>
+                  <span class="dim-multiply">×</span>
+                  <div class="dim-input-wrap">
+                    <span class="dim-tag">H</span>
+                    <input type="number" id="inline-preset-height" placeholder="1080" min="1" max="16384" />
+                  </div>
+                  <button id="btn-inline-add-preset" class="btn-inline-submit">+ Add</button>
+                </div>
+                <div class="inline-footer-row">
+                  <span class="inline-tip">Right-click pill to remove</span>
+                  <button id="btn-restore-comp-defaults" class="inline-link-btn">Defaults</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- L4: LAYERS -->
+            <div id="section-layers" class="glass-card card-l4">
+              <div class="card-label">Layers</div>
+              <div class="layer-action-stack">
+                <button id="btn-null" class="pill-btn compact" title="Add Null + parent selected | Shift: Adjustment Layer">NULL / ADJ</button>
+                <button id="btn-sld" class="pill-btn compact" title="Add Solid | Shift: Add Camera">SLD / CMRA</button>
+                <button id="btn-opacity" class="pill-btn compact" title="Apply opacity to selected layers">Apply Opacity</button>
+                <button id="btn-fit" class="pill-btn compact" title="Fill comp horizontally (keep ratio) | Shift: Fill vertically">Fit to Comp</button>
+              </div>
+            </div>
+
+          </div><!-- /.tight-col-left -->
+
+          <!-- RIGHT COLUMN -->
+          <div class="tight-col-right">
+
+            <!-- R1: ANCHOR POINT -->
+            <div class="glass-card card-r1">
+              <div class="card-header-bar">
+                <span class="card-label">Anchor Point</span>
+                <span id="anchor-status-badge" class="clear-badge">Center ◎</span>
+              </div>
+              <div class="frosted-dpad-frame">
+                <div class="dpad">
+                  <button id="dpad-tl" title="Top Left">↖</button>
+                  <button id="dpad-tm" title="Top Center">↑</button>
+                  <button id="dpad-tr" title="Top Right">↗</button>
+                  <button id="dpad-ml" title="Mid Left">←</button>
+                  <button id="dpad-mc" class="center active-clear" title="Center">◎</button>
+                  <button id="dpad-mr" title="Mid Right">→</button>
+                  <button id="dpad-bl" title="Bottom Left">↙</button>
+                  <button id="dpad-bm" title="Bottom Center">↓</button>
+                  <button id="dpad-br" title="Bottom Right">↘</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- R2: LAYER OPACITY -->
+            <div id="section-opacity" class="glass-card card-r2">
+              <div class="card-header-bar">
+                <span class="card-label">Layer Opacity</span>
+                <div class="opacity-pill-input-wrap">
+                  <input id="opacity-input" type="number" value="100" min="0" max="100" title="Opacity percentage (scroll or type)" />
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="slider-track-wrap">
+                <input type="range" id="opacity-slider" min="0" max="100" step="1" value="100" />
+              </div>
+              <div class="opacity-presets-row">
+                <button type="button" class="opacity-chip" data-opacity="25">25%</button>
+                <button type="button" class="opacity-chip" data-opacity="50">50%</button>
+                <button type="button" class="opacity-chip" data-opacity="75">75%</button>
+                <button type="button" class="opacity-chip active-clear" data-opacity="100">100%</button>
+              </div>
+            </div>
+
+            <!-- R3: ACTIVE COMP STATUS -->
+            <div class="glass-card card-r3">
+              <div class="card-label">Active Comp</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Size</span>
+                <span id="comp-status-size" class="stat-v">1920×1080</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Rate</span>
+                <span id="comp-status-fps" class="stat-v">24 fps</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Anchor</span>
+                <span id="comp-status-anchor" class="stat-v">Center ◎</span>
+              </div>
+            </div>
+
+            <!-- R4: MASCOT WRAP -->
+            <div class="glass-card card-r4">
+              <div class="card-label">Mascot Wrap</div>
+              <button type="button" id="btn-quick-wrap-badge" class="pill-btn active-clear slim" title="Open Preferences to customize mascot">
+                <span id="quick-wrap-label">Tight · Top ✓</span>
+              </button>
+              <span id="quick-mascot-name" class="mini-caption">Columbina · Active</span>
+            </div>
+
+          </div><!-- /.tight-col-right -->
+        </div>
+      </div> <!-- /#tab-tools -->
+
+      <!-- TAB 2: AI AUDIO SEPARATION -->
+      <div id="tab-audio" class="tab-content">
+        <div class="tight-columns">
+          <!-- LEFT COLUMN -->
+          <div class="tight-col-left">
+
+            <!-- L1: AI MODEL -->
+            <div class="glass-card card-l1 compact-model-card">
+              <div class="card-label">AI Model</div>
+              <div class="model-select-grid">
+                <div class="model-card active" id="model-card-fast" data-model="fast">
+                  <div class="model-top">
+                    <span class="model-ico">⚡</span>
+                    <span class="model-title">Fast Quality</span>
+                  </div>
+                  <div class="model-sub">UVR MDX · Speed</div>
+                </div>
+                <div class="model-card" id="model-card-quality" data-model="quality">
+                  <div class="model-top">
+                    <span class="model-ico">👑</span>
+                    <span class="model-title">Studio Quality</span>
+                  </div>
+                  <div class="model-sub">BS-RoFormer SDR</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- L2: OUTPUT OPTIONS -->
+            <div class="glass-card card-l2">
+              <div class="card-label">Output Options</div>
+              <label class="toggle-switch-row">
+                <span class="toggle-text">Mute AE layer</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-audio-mute-original" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <div class="stat-pill-row mini">
+                <span class="stat-k">Auto Name</span>
+                <span class="stat-v">On</span>
+              </div>
+            </div>
+
+            <!-- L3: STEM EXPORTS -->
+            <div class="glass-card card-l3">
+              <div class="card-label">Stem Exports</div>
+              <label class="stem-pill-toggle" title="Import separated vocals stem">
+                <input type="checkbox" id="chk-audio-import-vocals" class="sr-only-check" checked />
+                <span class="stem-pill-face">✓ Import Vocal</span>
+              </label>
+              <label class="stem-pill-toggle" title="Import separated music/instrumental stem">
+                <input type="checkbox" id="chk-audio-import-inst" class="sr-only-check" checked />
+                <span class="stem-pill-face">✓ Import Music</span>
+              </label>
+            </div>
+
+            <!-- L4: SEPARATION QUEUE -->
+            <div class="glass-card card-l4">
+              <div class="card-label">Separation Queue</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Track</span>
+                <span id="audio-queue-track" class="stat-v">AE Selected</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Rate</span>
+                <span class="stat-v">48 kHz WAV</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Status</span>
+                <span id="audio-queue-status" class="stat-v">Ready</span>
+              </div>
+            </div>
+
+          </div><!-- /.tight-col-left -->
+
+          <!-- RIGHT COLUMN -->
+          <div class="tight-col-right">
+
+            <!-- R1: CLIP PLAYER & CTA -->
+            <div class="glass-card card-r1">
+              <div class="player-top-row">
+                <div class="art-tile">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"></path>
+                    <circle cx="6" cy="18" r="3"></circle>
+                    <circle cx="18" cy="16" r="3"></circle>
+                  </svg>
+                </div>
+                <div class="player-meta">
+                  <span id="audio-layer-title" class="player-title">Clip · Audio Layer</span>
+                  <span id="audio-status-text" class="player-sub">Ready to separate</span>
+                </div>
+                <span id="audio-status-percent" class="clear-badge">0%</span>
+              </div>
+              <div id="audio-status-box" class="audio-status-box">
+                <div class="audio-progress-bar-wrap">
+                  <div id="audio-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <button id="btn-audio-separate" class="btn-audio-primary" title="Separate Audio and Import to Timeline">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="6" cy="6" r="3"></circle>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                  <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                  <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+                </svg>
+                <span id="btn-audio-separate-text">Separate Audio &amp; Import</span>
+              </button>
+            </div>
+
+            <!-- R2: ACTIVE ENGINE -->
+            <div class="glass-card card-r2">
+              <div class="card-label">Active Engine</div>
+              <div id="audio-active-engine-badge" class="pill-btn active-clear full">UVR MDX · Speed ✓</div>
+              <span id="audio-active-engine-sub" class="mini-caption">Low VRAM · ~4s per minute</span>
+            </div>
+
+            <!-- R3: STEM OUTPUTS -->
+            <div class="glass-card card-r3">
+              <div class="card-label">Stem Outputs</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Vocal</span>
+                <span class="stat-v">vocals.wav</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Music</span>
+                <span class="stat-v">instr.wav</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Cache</span>
+                <span id="audio-right-cache" class="stat-v">0 MB</span>
+              </div>
+            </div>
+
+            <!-- R4: MASCOT WRAP -->
+            <div class="glass-card card-r4">
+              <div class="card-label">Mascot Wrap</div>
+              <div class="pill-btn active-clear slim">
+                <span id="audio-wrap-label">Tight · Top ✓</span>
+              </div>
+              <span id="audio-mascot-name" class="mini-caption">Columbina · Active</span>
+            </div>
+
+          </div><!-- /.tight-col-right -->
+        </div>
+      </div> <!-- /#tab-audio -->
+
+      <!-- TAB 3: AI IMAGE BACKGROUND REMOVER -->
+      <div id="tab-bg" class="tab-content">
+        <div class="tight-columns">
+          <!-- LEFT COLUMN -->
+          <div class="tight-col-left">
+
+            <!-- L1: AI CUTOUT MODEL -->
+            <div class="glass-card card-l1 compact-model-card">
+              <div class="card-label">AI Cutout Model</div>
+              <div class="model-select-grid">
+                <div class="model-card active" id="bg-model-card-isnet" data-model="isnet" title="Spesialis rambut halus, bulu, kaca transparan & detail tipis (IS-Net DIS)">
+                  <div class="model-top">
+                    <span class="model-ico">✂️</span>
+                    <span class="model-title">Detail Quality</span>
+                  </div>
+                  <div class="model-sub">IS-Net DIS · Hair</div>
+                </div>
+                <div class="model-card" id="bg-model-card-birefnet" data-model="birefnet" title="Model SOTA Flagship terbaik untuk objek, produk & studio compositing (BiRefNet 1024px)">
+                  <div class="model-top">
+                    <span class="model-ico">👑</span>
+                    <span class="model-title">Ultra Quality</span>
+                  </div>
+                  <div class="model-sub">BiRefNet 1024px</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- L2: OUTPUT OPTIONS -->
+            <div class="glass-card card-l2">
+              <div class="card-label">Output Options</div>
+              <label class="toggle-switch-row">
+                <span class="toggle-text">Hide original</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-bg-hide-original" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <div class="stat-pill-row mini">
+                <span class="stat-k">Preserve Alpha</span>
+                <span class="stat-v">On</span>
+              </div>
+            </div>
+
+            <!-- L3: EDGE MATTE REFINE -->
+            <div class="glass-card card-l3">
+              <div class="card-label">Edge Matte Refine</div>
+              <div class="pill-btn active-clear full">Hair &amp; Strands ✓</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Edge Feather</span>
+                <span class="stat-v">0.5 px</span>
+              </div>
+            </div>
+
+            <!-- L4: SOURCE LAYER -->
+            <div class="glass-card card-l4">
+              <div class="card-label">Source Layer</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Clip</span>
+                <span id="bg-source-clip" class="stat-v">AE Selected</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Format</span>
+                <span class="stat-v">RGBA PNG</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Status</span>
+                <span id="bg-source-status" class="stat-v">Ready</span>
+              </div>
+            </div>
+
+          </div><!-- /.tight-col-left -->
+
+          <!-- RIGHT COLUMN -->
+          <div class="tight-col-right">
+
+            <!-- R1: CUTOUT & CTA -->
+            <div class="glass-card card-r1">
+              <div class="player-top-row">
+                <div class="art-tile">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                </div>
+                <div class="player-meta">
+                  <span id="bg-layer-title" class="player-title">Image · Cutout Layer</span>
+                  <span id="bg-status-text" class="player-sub">Ready to cutout</span>
+                </div>
+                <span id="bg-status-percent" class="clear-badge">0%</span>
+              </div>
+              <div id="bg-status-box" class="audio-status-box">
+                <div class="audio-progress-bar-wrap">
+                  <div id="bg-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <button id="btn-bg-remove" class="btn-audio-primary" title="Remove Background and Import Cutout to Timeline">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="6" cy="6" r="3"></circle>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                  <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                  <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+                </svg>
+                <span id="btn-bg-remove-text">Remove Background &amp; Import</span>
+              </button>
+            </div>
+
+            <!-- R2: ACTIVE ENGINE -->
+            <div class="glass-card card-r2">
+              <div class="card-label">Active Engine</div>
+              <div id="bg-active-engine-badge" class="pill-btn active-clear full">IS-Net DIS · Hair ✓</div>
+              <span id="bg-active-engine-sub" class="mini-caption">Balanced · Clean Hair Edges</span>
+            </div>
+
+            <!-- R3: MATTE INFO -->
+            <div class="glass-card card-r3">
+              <div class="card-label">Matte Info</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Alpha</span>
+                <span class="stat-v">Clean 8-bit</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Res</span>
+                <span id="bg-right-res" class="stat-v">1024 px</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Cache</span>
+                <span id="bg-right-cache" class="stat-v">0 MB</span>
+              </div>
+            </div>
+
+            <!-- R4: MASCOT WRAP -->
+            <div class="glass-card card-r4">
+              <div class="card-label">Mascot Wrap</div>
+              <div class="pill-btn active-clear slim">
+                <span id="bg-wrap-label">Tight · Top ✓</span>
+              </div>
+              <span id="bg-mascot-name" class="mini-caption">Columbina · Active</span>
+            </div>
+
+          </div><!-- /.tight-col-right -->
+        </div>
+      </div> <!-- /#tab-bg -->
+
+    </div> <!-- /.workspace-stage -->
+
+    <!-- FLOATING BOTTOM DOCK (3 icons — no Edit Precomp pencil) -->
+    <div id="footer" class="floating-glass-dock">
+      <button id="btn-trash" class="dock-tile danger" title="Delete selected layers">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+      <button id="btn-shield" class="dock-tile lock" title="Toggle lock">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+      </button>
+      <button id="btn-gear" class="dock-tile active-clear" title="Preferences">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+
+  </div><!-- /#main-panel.frosted-shell -->
+
+  <!-- SETTINGS / PREFERENCES PANEL (Unified Frosted Glass + Tight Wrap around Foreground Mascot) -->
+  <div id="settings-panel" class="frosted-shell">
+
+    <div class="settings-header shell-header">
       <div class="settings-header-left">
         <div class="settings-header-icon">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </div>
         <div class="settings-title-group">
           <span class="settings-title">Preferences</span>
-          <span class="settings-subtitle">Appearance & Effects</span>
+          <span class="settings-subtitle">Wallpaper · Character · Glass</span>
         </div>
+        <button class="settings-close" id="btn-settings-close" title="Close Preferences">✕</button>
       </div>
-      <button class="settings-close" id="btn-settings-close" title="Close Settings">✕</button>
+      <div class="live-preview-pill">Live Preview</div>
     </div>
 
-    <!-- Scrollable content area -->
+    <div class="jp-side-tag" aria-hidden="true">ケイシー</div>
+
     <div class="settings-body">
+      <div class="tight-columns">
+        <!-- PREFS LEFT COLUMN -->
+        <div class="tight-col-left">
 
-      <!-- CARD 1: Background Media -->
-      <div class="settings-card">
-        <div class="settings-card-header">
-          <svg class="settings-card-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-            <circle cx="8.5" cy="8.5" r="1.5"/>
-            <polyline points="21 15 16 10 5 21"/>
-          </svg>
-          <span class="settings-card-title">Background Media</span>
-        </div>
+          <!-- L1: BACKGROUND MEDIA (WALLPAPER) -->
+          <div class="glass-card card-l1 prefs-card">
+            <div class="card-label">Background Media (Wallpaper)</div>
+            <div class="bg-file-box">
+              <div class="bg-file-info">
+                <span class="bg-file-icon" id="bg-file-icon">🖼️</span>
+                <span id="bg-file-name" title="Background file">Anime_Sky.png</span>
+              </div>
+              <div class="bg-file-actions">
+                <button id="btn-pick-file" class="pill-btn active-clear mini-btn" title="Choose wallpaper image or video">Change</button>
+                <button id="btn-clear-bg" class="pill-btn mini-btn" title="Clear custom wallpaper to sky glass default">Clear</button>
+              </div>
+            </div>
+            <input type="file" id="bg-file-input" accept="image/*,video/*" />
+          </div>
 
-        <div class="bg-file-box">
-          <div class="bg-file-info">
-            <span class="bg-file-icon" id="bg-file-icon">🖼️</span>
-            <span id="bg-file-name" title="No file selected">Default Dark</span>
+          <!-- L2: ANIME CHARACTER (PNG CUTOUT) -->
+          <div class="glass-card card-l2 prefs-card">
+            <div class="card-label">Anime Character</div>
+            <div class="char-preview-row">
+              <img id="char-thumb" class="char-thumb-img" src="assets/Columbina.png" alt="Character" />
+              <span id="char-file-name" class="char-file-label" title="Character PNG">Columbina.png</span>
+            </div>
+            <div class="char-actions-row">
+              <button id="btn-pick-char" class="pill-btn active-clear mini-btn flex-1" title="Upload transparent PNG character cutout">Upload PNG</button>
+              <button id="btn-clear-char" class="pill-btn mini-btn" title="Turn mascot character off or clear custom PNG">Off</button>
+            </div>
+            <input type="file" id="char-file-input" accept="image/png,image/webp,image/*" />
           </div>
-          <div class="bg-file-actions">
-            <button id="btn-pick-file" class="btn-subtle" title="Choose image or video file">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-              <span>Choose</span>
-            </button>
-            <button id="btn-clear-bg" class="btn-subtle danger-subtle" title="Remove background">Clear</button>
+
+          <!-- L3: TEXT COLOR & GLOW (Clean Picker + Slider, No Rainbow Dots) -->
+          <div class="glass-card card-l3 prefs-card">
+            <div class="card-header-bar">
+              <span class="card-label">Text Color &amp; Glow</span>
+              <label class="color-hex-trigger" title="Pick custom Clear accent & glow color">
+                <input type="color" id="font-color-input" value="#1d6ff2" />
+                <span id="font-color-hex" class="clear-badge clickable">#1D6FF2 · Pick</span>
+              </label>
+            </div>
+            <div class="slider-track-wrap">
+              <input type="range" id="slider-glow-strength" min="0" max="100" step="1" value="35" />
+            </div>
+            <div class="prefs-hint-row">
+              <span class="mini-caption">Custom hex color &amp; text glow opacity</span>
+              <button id="btn-font-color-reset" class="inline-link-btn" title="Reset color to Clear Blue">Reset</button>
+            </div>
           </div>
-        </div>
-        <input type="file" id="bg-file-input" accept="image/*,video/*" />
-        <span class="settings-help">Supports PNG, JPG, GIF, WebM, MP4</span>
+
+          <!-- L4: AI CACHE (No Red Buttons) -->
+          <div class="glass-card card-l4 prefs-card">
+            <div class="card-header-bar">
+              <span class="card-label">AI Cache</span>
+              <span id="cache-compact-summary" class="mini-caption mono">0 KB · 0 KB</span>
+            </div>
+            <div class="cache-actions-stack">
+              <button id="btn-clear-temp-cache" class="pill-btn compact" title="Delete all temporary stem files and cutout PNGs">Clear Cache</button>
+              <button id="btn-open-temp-folder" class="pill-btn compact" title="Open temporary folder in File Explorer">Open Folder</button>
+            </div>
+          </div>
+
+        </div><!-- /.tight-col-left -->
+
+        <!-- PREFS RIGHT COLUMN -->
+        <div class="tight-col-right">
+
+          <!-- R1: MASCOT WRAP & LAYER -->
+          <div class="glass-card card-r1 prefs-card">
+            <div class="card-header-bar">
+              <span class="card-label">Mascot Wrap &amp; Layer</span>
+              <span id="prefs-wrap-badge" class="clear-badge">Tight ✓</span>
+            </div>
+            <div class="prefs-2x2-grid">
+              <button type="button" id="btn-wrap-tight" class="pill-btn active-clear">Tight Wrap ✓</button>
+              <button type="button" id="btn-wrap-behind" class="pill-btn">Behind UI</button>
+            </div>
+            <div class="mascot-slider-row">
+              <span class="mini-slider-k">Size</span>
+              <input type="range" id="slider-mascot-scale" min="30" max="220" step="5" value="100" />
+              <span id="val-mascot-scale" class="clear-badge">100%</span>
+            </div>
+            <div class="mascot-slider-row">
+              <span class="mini-slider-k">Opacity</span>
+              <input type="range" id="slider-mascot-opacity" min="10" max="100" step="5" value="100" />
+              <span id="val-mascot-opacity" class="clear-badge">100%</span>
+            </div>
+            <span class="mini-caption">Foreground Above Containers · Dominant Color Shadow</span>
+          </div>
+
+          <!-- R2: TEXT GLOW & FROST CONTROLS -->
+          <div class="glass-card card-r2 prefs-card">
+            <div class="card-header-bar">
+              <span class="card-label">Text Glow &amp; Blur</span>
+              <span id="val-glow-strength" class="clear-badge">35%</span>
+            </div>
+            <div class="glow-preset-row">
+              <button type="button" class="pill-btn glow-preset-btn active-clear" data-glow="35">Soft ✓</button>
+              <button type="button" class="pill-btn glow-preset-btn" data-glow="65">Med</button>
+              <button type="button" class="pill-btn glow-preset-btn" data-glow="0">Off</button>
+            </div>
+            <div class="frost-mini-sliders">
+              <div class="mini-slider-item" title="Background Blur">
+                <span class="mini-slider-k">BG <b id="val-blur">0px</b></span>
+                <input type="range" id="slider-blur" min="0" max="20" step="1" value="0" />
+              </div>
+              <div class="mini-slider-item" title="Overlay Tint">
+                <span class="mini-slider-k">Dim <b id="val-overlay">6%</b></span>
+                <input type="range" id="slider-overlay" min="0" max="100" step="1" value="6" />
+              </div>
+              <div class="mini-slider-item" title="Glass Card Blur">
+                <span class="mini-slider-k">Glass <b id="val-btn-blur">8px</b></span>
+                <input type="range" id="slider-btn-blur" min="0" max="24" step="1" value="8" />
+              </div>
+            </div>
+          </div>
+
+          <!-- R3: STORAGE DETAILS -->
+          <div class="glass-card card-r3 prefs-card">
+            <div class="card-label">Storage Details</div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Cutouts</span>
+              <span id="cache-size-cutouts" class="stat-v">0 KB</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Stems</span>
+              <span id="cache-size-stems" class="stat-v">0 KB</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Panel</span>
+              <span class="stat-v">CEP v4</span>
+            </div>
+          </div>
+
+          <!-- R4: DEFAULTS -->
+          <div class="glass-card card-r4 prefs-card">
+            <div class="card-label">Defaults</div>
+            <button id="btn-settings-reset-all" class="pill-btn full" title="Reset all settings to default">Reset All</button>
+          </div>
+
+        </div><!-- /.tight-col-right -->
       </div>
+    </div><!-- /.settings-body -->
 
-      <!-- CARD 2: Glass & Blur Effects -->
-      <div class="settings-card">
-        <div class="settings-card-header">
-          <svg class="settings-card-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
-          <span class="settings-card-title">Glass & Blur Effects</span>
-        </div>
-
-        <!-- Overlay Blur -->
-        <div class="settings-control">
-          <div class="settings-control-label">
-            <span>Overlay Blur</span>
-            <span class="slider-val" id="val-blur">12px</span>
-          </div>
-          <div class="slider-track-wrap">
-            <input type="range" id="slider-blur" min="0" max="20" step="1" value="12" />
-          </div>
-        </div>
-
-        <!-- Overlay Opacity -->
-        <div class="settings-control">
-          <div class="settings-control-label">
-            <span>Overlay Dimming</span>
-            <span class="slider-val" id="val-overlay">55%</span>
-          </div>
-          <div class="slider-track-wrap">
-            <input type="range" id="slider-overlay" min="0" max="100" step="1" value="55" />
-          </div>
-        </div>
-
-        <!-- Button Blur -->
-        <div class="settings-control">
-          <div class="settings-control-label">
-            <span>Button Frost Blur</span>
-            <span class="slider-val" id="val-btn-blur">8px</span>
-          </div>
-          <div class="slider-track-wrap">
-            <input type="range" id="slider-btn-blur" min="0" max="30" step="1" value="8" />
-          </div>
-        </div>
-      </div>
-
-      <!-- CARD 3: Theme Accent Color -->
-      <div class="settings-card">
-        <div class="settings-card-header">
-          <svg class="settings-card-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="m4.93 4.93 4.24 4.24"/>
-            <path d="m14.83 9.17 4.24-4.24"/>
-            <path d="m14.83 14.83 4.24 4.24"/>
-            <path d="m9.17 14.83-4.24 4.24"/>
-          </svg>
-          <span class="settings-card-title">Theme Accent Color</span>
-        </div>
-
-        <div class="color-row-custom">
-          <div class="color-picker-wrapper">
-            <input type="color" id="font-color-input" value="#7b8fff" />
-            <div class="color-picker-preview" id="color-preview-disc"></div>
-          </div>
-          <span id="font-color-hex" class="hex-badge">#7b8fff</span>
-          <button id="btn-font-color-reset" class="reset-btn" title="Reset to default color">Reset</button>
-        </div>
-
-        <!-- Quick Presets -->
-        <div class="preset-label">Quick Themes</div>
-        <div class="preset-palette">
-          <button class="preset-chip active" data-color="#7b8fff" style="--chip-c: #7b8fff;" title="Lavender (Default)"></button>
-          <button class="preset-chip" data-color="#00f0ff" style="--chip-c: #00f0ff;" title="Cyber Cyan"></button>
-          <button class="preset-chip" data-color="#ff3b81" style="--chip-c: #ff3b81;" title="Hot Pink"></button>
-          <button class="preset-chip" data-color="#a855f7" style="--chip-c: #a855f7;" title="Purple Neon"></button>
-          <button class="preset-chip" data-color="#10b981" style="--chip-c: #10b981;" title="Emerald"></button>
-          <button class="preset-chip" data-color="#f59e0b" style="--chip-c: #f59e0b;" title="Amber Sunset"></button>
-        </div>
-      </div>
-
-      <!-- CARD 4: AI Temp Cache & Storage -->
-      <div class="settings-card">
-        <div class="settings-card-header">
-          <svg class="settings-card-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-          <span class="settings-card-title">AI Temp Cache & Storage</span>
-        </div>
-
-        <div class="settings-control">
-          <div class="cache-stat-row">
-            <span class="cache-stat-label">🖼️ Cutouts Cache:</span>
-            <span id="cache-size-cutouts" class="cache-stat-val">Calculating...</span>
-          </div>
-          <div class="cache-stat-row">
-            <span class="cache-stat-label">🎵 Audio Stems Cache:</span>
-            <span id="cache-size-stems" class="cache-stat-val">Calculating...</span>
-          </div>
-        </div>
-
-        <div class="cache-actions-row">
-          <button id="btn-clear-temp-cache" class="btn-subtle danger-text" title="Delete all temporary stem files and cutout PNGs">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-            </svg>
-            <span>Clear Temp Cache</span>
-          </button>
-          <button id="btn-open-temp-folder" class="btn-subtle" title="Open temporary folder in File Explorer">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span>Open Folder</span>
-          </button>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Pinned Footer Buttons -->
+    <!-- Pinned Bottom-Left Footer Action (Clear of Mascot Skirt) -->
     <div class="settings-footer">
-      <button id="btn-settings-reset-all" class="btn-subtle" title="Reset all settings to default">Reset All</button>
-      <button id="btn-settings-apply" class="btn-primary-apply">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <button id="btn-settings-apply" class="btn-primary-apply pill-btn active-clear">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        <span>Save & Apply</span>
+        <span>Save &amp; Apply</span>
       </button>
     </div>
 
-  </div>
+  </div><!-- /#settings-panel -->
 
-  <!-- PRE-COMP CUSTOM NAME MODAL -->
+  <!-- PRE-COMP CUSTOM NAME MODAL (Crystal Card Left-Aligned Clear of Mascot) -->
   <div id="precomp-modal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
         <span class="modal-title">Pre-Comp Name</span>
-        <button id="btn-precomp-modal-close" class="modal-close-btn" title="Close">&times;</button>
+        <button id="btn-precomp-modal-close" class="modal-close-btn" title="Close">✕</button>
       </div>
-
       <div class="modal-body">
         <div class="modal-input-wrap">
           <input type="text" id="modal-precomp-input" placeholder="name.." maxlength="28" autocomplete="off" spellcheck="false" />
         </div>
       </div>
-
       <div class="modal-footer">
-        <button id="btn-precomp-modal-reset" class="btn-subtle" title="Reset to default (1, 2, 3...)">Reset</button>
-        <button id="btn-precomp-modal-apply" class="btn-modal-primary" title="Apply & Pre-Comp">Precomp</button>
+        <button id="btn-precomp-modal-reset" class="pill-btn" title="Reset to default (1, 2, 3...)">Reset</button>
+        <button id="btn-precomp-modal-apply" class="pill-btn active-clear flex-1" title="Apply & Pre-Comp">Precomp</button>
       </div>
     </div>
+  </div>
+
+  <!-- TRANSPARENT ANIME CHARACTER PNG STAGE (Topmost Layer with Dominant Color Silhouette Shadow) -->
+  <div id="mascot-stage" class="mascot-stage" aria-hidden="true">
+    <img id="mascot-img" src="assets/Columbina.png" alt="Anime Mascot" />
   </div>
 
   <script src="js/CSInterface.js"></script>
