@@ -1504,20 +1504,20 @@ function initAiCardMirrors() {
   onBtn('model-card-fast', function () {
     var b = btn('audio-active-engine-badge');
     var s = btn('audio-active-engine-sub');
-    if (b) b.textContent = 'UVR MDX · Speed ✓';
+    if (b) b.textContent = 'Fast Quality ✓';
     if (s) s.textContent = 'Low VRAM · ~4s per minute';
   });
   onBtn('model-card-quality', function () {
     var b = btn('audio-active-engine-badge');
     var s = btn('audio-active-engine-sub');
-    if (b) b.textContent = 'BS-RoFormer SDR ✓';
+    if (b) b.textContent = 'Studio Quality ✓';
     if (s) s.textContent = 'Studio Stems · High Precision';
   });
   onBtn('bg-model-card-isnet', function () {
     var b = btn('bg-active-engine-badge');
     var s = btn('bg-active-engine-sub');
     var r = btn('bg-right-res');
-    if (b) b.textContent = 'IS-Net DIS · Hair ✓';
+    if (b) b.textContent = 'Detail Quality ✓';
     if (s) s.textContent = 'Balanced · Clean Hair Edges';
     if (r) r.textContent = '1024 px';
   });
@@ -1525,7 +1525,7 @@ function initAiCardMirrors() {
     var b = btn('bg-active-engine-badge');
     var s = btn('bg-active-engine-sub');
     var r = btn('bg-right-res');
-    if (b) b.textContent = 'BiRefNet 1024px ✓';
+    if (b) b.textContent = 'Ultra Quality ✓';
     if (s) s.textContent = 'Ultra Cutout · Studio Edge';
     if (r) r.textContent = '1024 px SOTA';
   });

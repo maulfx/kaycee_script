@@ -843,7 +843,7 @@ input:checked + .stem-pill-face {
 
 .model-card {
   flex: 1;
-  height: 40px;
+  height: 30px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -1042,25 +1042,27 @@ input:checked + .toggle-slider::after {
   height: 28px;
   padding: 0;
   border-radius: 8px;
+  background: var(--pill-dark-bg);
+  border: 1px solid var(--pill-dark-border);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform var(--transition), box-shadow var(--transition);
+  transition: transform var(--transition), background var(--transition), border-color var(--transition), box-shadow var(--transition);
 }
 
-.dock-tile:hover { transform: translateY(-1px) scale(1.04); }
+.dock-tile:hover {
+  transform: translateY(-1px) scale(1.04);
+  background: var(--pill-dark-hover);
+  border-color: rgba(255, 255, 255, 0.75);
+}
 .dock-tile:active { transform: scale(0.95); }
 
-.dock-tile.danger {
-  background: #eb4658;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #ffffff;
-}
-
+.dock-tile.danger,
 .dock-tile.lock {
-  background: rgba(74, 105, 168, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.60);
+  background: var(--pill-dark-bg);
+  border: 1px solid var(--pill-dark-border);
   color: #ffffff;
 }
 
