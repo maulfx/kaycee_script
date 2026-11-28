@@ -923,6 +923,7 @@ if (sliderBlur) {
     var v = sliderBlur.value;
     if (valBlur) valBlur.textContent = v + 'px';
     document.documentElement.style.setProperty('--blur-amount', v + 'px');
+    document.body.classList.toggle('no-bg-blur', !(parseFloat(v) > 0));
     updateSliderFill(sliderBlur);
   });
 }
@@ -942,6 +943,7 @@ if (sliderBtnBlur) {
     if (valBtnBlur) valBtnBlur.textContent = v + 'px';
     document.documentElement.style.setProperty('--card-blur', v + 'px');
     document.documentElement.style.setProperty('--btn-blur', v + 'px');
+    document.body.classList.toggle('no-card-blur', !(parseFloat(v) > 0));
     updateSliderFill(sliderBtnBlur);
   });
 }
@@ -955,6 +957,8 @@ onBtn('btn-settings-reset-all', function () {
   document.documentElement.style.setProperty('--overlay-opacity', '0.06');
   document.documentElement.style.setProperty('--card-blur', '6px');
   document.documentElement.style.setProperty('--btn-blur', '8px');
+  document.body.classList.add('no-bg-blur');
+  document.body.classList.remove('no-card-blur');
 
   if (fontColorInput) fontColorInput.value = DEFAULT_FONT_COLOR;
   applyFontColor(DEFAULT_FONT_COLOR);
@@ -1044,6 +1048,8 @@ function loadSettings() {
   document.documentElement.style.setProperty('--overlay-opacity', (parseFloat(oAmt) / 100).toFixed(2));
   document.documentElement.style.setProperty('--btn-blur', cAmt + 'px');
   document.documentElement.style.setProperty('--card-blur', cAmt + 'px');
+  document.body.classList.toggle('no-bg-blur', !(parseFloat(bAmt) > 0));
+  document.body.classList.toggle('no-card-blur', !(parseFloat(cAmt) > 0));
 
   var activeColor = settings.fontColor || DEFAULT_FONT_COLOR;
   if (fontColorInput) fontColorInput.value = activeColor;
@@ -1666,6 +1672,28 @@ function autoCleanOldCache() {
     }
   } catch (e) {}
 }
+
+// ── CEF Compositor Recovery & Clean Video Unload ─────────────
+function nudgeRepaint() {
+  if (document.hidden) return;
+  requestAnimationFrame(function () {
+    document.body.style.transform = 'translateZ(0)';
+    requestAnimationFrame(function () { document.body.style.transform = ''; });
+  });
+}
+window.addEventListener('focus', nudgeRepaint);
+window.addEventListener('pageshow', nudgeRepaint);
+document.addEventListener('visibilitychange', nudgeRepaint);
+window.addEventListener('beforeunload', function () {
+  var vid = bgLayer ? bgLayer.querySelector('video') : null;
+  if (vid) {
+    try {
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.load();
+    } catch (e) {}
+  }
+});
 
 // ── Init ─────────────────────────────────────────────────────
 loadSettings();
