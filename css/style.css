@@ -187,11 +187,11 @@ html, body {
 
 /* ── Top Navigation Pill Bar ───────────────────────────────── */
 .nav-bar {
-  width: 254px;
+  width: 318px;
   max-width: 100%;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   padding: 3px;
   border-radius: 999px;
   background: rgba(41, 65, 115, 0.28);
@@ -204,18 +204,18 @@ html, body {
 .nav-btn {
   flex: 1;
   height: 24px;
-  padding: 0 6px;
+  padding: 0 5px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: rgba(255, 255, 255, 0.92);
   font-family: inherit;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--transition);
@@ -464,20 +464,156 @@ input:checked + .stem-pill-face {
 }
 
 /* ── Tools Tab Specific Grids ──────────────────────────────── */
-.comp-trio-row {
+.comp-trio-row,
+.comp-duo-row {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.comp-trio-row .pill-btn {
+.comp-trio-row .pill-btn,
+.comp-duo-row .pill-btn {
   flex: 1;
-  padding: 0 7px;
+  padding: 0 6px;
 }
 
-.comp-trio-row #btn-mt {
-  flex: 0 0 auto;
-  padding: 0 10px;
+.comp-duo-row #btn-mt {
+  flex: 0 0 38%;
+}
+
+/* ── Auto Caption Tab Controls ─────────────────────────────── */
+.cap-select {
+  width: 100%;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(25, 44, 84, 0.48);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 8.5px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.cap-select option {
+  background: #1c2c4e;
+  color: #ffffff;
+}
+
+.cap-words-row {
+  display: flex;
+  gap: 3px;
+}
+
+.cap-words-row .pill-btn {
+  flex: 1;
+  height: 20px;
+  padding: 0 4px;
+  font-size: 8px;
+}
+
+.cap-mini-apply {
+  height: 17px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: var(--pill-white-bg);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 7.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.cap-mini-apply:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.cap-transcript-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 76px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.cap-transcript-empty {
+  font-size: 8px;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: center;
+  padding: 10px 4px;
+}
+
+.cap-cue-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cap-cue-time {
+  flex: 0 0 30px;
+  font-size: 7px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cap-cue-input {
+  flex: 1;
+  min-width: 0;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(18, 32, 64, 0.45);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 8px;
+  font-weight: 600;
+  outline: none;
+}
+
+.cap-cue-input:focus {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(18, 32, 64, 0.72);
+}
+
+.cap-typo-row {
+  display: flex;
+  gap: 4px;
+}
+
+.cap-typo-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: rgba(20, 36, 72, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 7.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.cap-typo-box input {
+  width: 34px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
 }
 
 .mini-plus-btn {
@@ -1261,6 +1397,51 @@ input:checked + .toggle-slider::after {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+#settings-panel .tight-col-left {
+  padding-bottom: 54px;
+}
+
+.engine-status-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.engine-progress-wrap {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  display: none;
+}
+
+.engine-progress-wrap.active {
+  display: block;
+}
+
+.engine-setup-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.stat-v.status-ok {
+  color: #a7f3d0;
+}
+
+.stat-v.status-warn {
+  color: #fde68a;
+}
+
+.stat-v.status-miss {
+  color: #fecaca;
 }
 
 .prefs-2x2-grid {

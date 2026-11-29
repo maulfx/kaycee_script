@@ -54,6 +54,14 @@
           </svg>
           <span>Bg Remover</span>
         </button>
+        <button id="nav-btn-caption" class="nav-btn" data-tab="tab-caption" title="CapCut-Style AI Auto Caption (Word-Level Highlight)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+            <line x1="6" y1="11" x2="12" y2="11"></line>
+            <line x1="6" y1="15" x2="18" y2="15"></line>
+          </svg>
+          <span>Caption</span>
+        </button>
       </div>
     </div>
 
@@ -70,7 +78,11 @@
             <div id="section-comp" class="glass-card card-l1">
               <div class="card-label">Composition</div>
               <div class="comp-trio-row">
-                <button id="btn-precomp" class="pill-btn active-clear" title="Pre-Comp individually | Shift: into one | Ctrl/Right-click: custom name">Pre-Comp</button>
+                <button id="btn-precomp" class="pill-btn" title="Pre-Comp individually | Shift: into one | Ctrl/Right-click: custom name">Pre-Comp</button>
+                <button id="btn-decomp" class="pill-btn" title="Decompose / Un-Precomp selected Pre-Comp | Shift: keep original pre-comp">Decomp</button>
+                <button id="btn-invert" class="pill-btn" title="Flip Horizontal | Shift: Flip Vertical">Invert</button>
+              </div>
+              <div class="comp-duo-row">
                 <button id="btn-mt" class="pill-btn" title="Twixtor Pro | Shift: Motion Tile">M / T</button>
                 <button id="btn-trim-remap" class="pill-btn" title="Trim selected layer's out-point to its last Time Remap keyframe">Trim Remap</button>
               </div>
@@ -402,14 +414,14 @@
               <div class="model-select-grid">
                 <div class="model-card active" id="bg-model-card-isnet" data-model="isnet" title="Spesialis rambut halus, bulu, kaca transparan &amp; detail tipis">
                   <div class="model-top">
-                    <span class="model-ico">✂️</span>
-                    <span class="model-title">Detail Quality</span>
+                    <span class="model-ico">⚡</span>
+                    <span class="model-title">Fast Quality</span>
                   </div>
                 </div>
                 <div class="model-card" id="bg-model-card-birefnet" data-model="birefnet" title="Kualitas flagship terbaik untuk objek, produk &amp; studio compositing">
                   <div class="model-top">
                     <span class="model-ico">👑</span>
-                    <span class="model-title">Ultra Quality</span>
+                    <span class="model-title">Studio Quality</span>
                   </div>
                 </div>
               </div>
@@ -499,7 +511,7 @@
             <!-- R2: ACTIVE ENGINE -->
             <div class="glass-card card-r2">
               <div class="card-label">Active Engine</div>
-              <div id="bg-active-engine-badge" class="pill-btn active-clear full">Detail Quality ✓</div>
+              <div id="bg-active-engine-badge" class="pill-btn active-clear full">Fast Quality ✓</div>
               <span id="bg-active-engine-sub" class="mini-caption">Balanced · Clean Hair Edges</span>
             </div>
 
@@ -532,6 +544,155 @@
           </div><!-- /.tight-col-right -->
         </div>
       </div> <!-- /#tab-bg -->
+
+      <!-- TAB 4: AI AUTO CAPTION (CAPCUT STYLE) -->
+      <div id="tab-caption" class="tab-content">
+        <div class="tight-columns">
+          <!-- LEFT COLUMN -->
+          <div class="tight-col-left">
+
+            <!-- L1: AI CAPTION QUALITY -->
+            <div class="glass-card card-l1 compact-model-card">
+              <div class="card-label">AI Caption Quality</div>
+              <div class="model-select-grid">
+                <div class="model-card active" id="cap-model-card-fast" data-model="fast" title="Cepat dan ringan untuk caption harian">
+                  <div class="model-top">
+                    <span class="model-ico">⚡</span>
+                    <span class="model-title">Fast Quality</span>
+                  </div>
+                </div>
+                <div class="model-card" id="cap-model-card-ultra" data-model="ultra" title="Akurasi tertinggi untuk ucapan cepat &amp; multibahasa">
+                  <div class="model-top">
+                    <span class="model-ico">👑</span>
+                    <span class="model-title">Studio Quality</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- L2: LANGUAGE & WORDS -->
+            <div class="glass-card card-l2">
+              <div class="card-label">Language &amp; Layout</div>
+              <select id="cap-lang" class="cap-select" title="Caption recognition language">
+                <option value="auto" selected>Auto Detect</option>
+                <option value="id">Indonesian (ID)</option>
+                <option value="en">English (EN)</option>
+                <option value="ja">Japanese (JA)</option>
+                <option value="ko">Korean (KO)</option>
+                <option value="zh">Chinese (ZH)</option>
+                <option value="ms">Malay (MS)</option>
+              </select>
+              <div class="cap-words-row">
+                <button type="button" class="pill-btn cap-words-btn" data-words="1" title="1 word per caption">1W</button>
+                <button type="button" class="pill-btn cap-words-btn active-clear" data-words="3" title="2-3 words per line (CapCut default)">2–3W</button>
+                <button type="button" class="pill-btn cap-words-btn" data-words="5" title="4-5 words per line">4–5W</button>
+              </div>
+              <label class="toggle-switch-row">
+                <span class="toggle-text">ALL CAPS</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-cap-uppercase" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- L3: SOURCE LAYER -->
+            <div class="glass-card card-l3">
+              <div class="card-label">Source Layer</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Clip</span>
+                <span id="cap-source-clip" class="stat-v">AE Selected</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Duration</span>
+                <span id="cap-source-dur" class="stat-v">--</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Status</span>
+                <span id="cap-source-status" class="stat-v">Ready</span>
+              </div>
+            </div>
+
+          </div><!-- /.tight-col-left -->
+
+          <!-- RIGHT COLUMN -->
+          <div class="tight-col-right">
+
+            <!-- R1: GENERATE & PROGRESS -->
+            <div class="glass-card card-r1">
+              <div class="player-top-row">
+                <div class="art-tile">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                    <line x1="6" y1="11" x2="12" y2="11"></line>
+                    <line x1="6" y1="15" x2="18" y2="15"></line>
+                  </svg>
+                </div>
+                <div class="player-meta">
+                  <span id="cap-layer-title" class="player-title">Audio · Caption Layer</span>
+                  <span id="cap-status-text" class="player-sub">Ready to transcribe</span>
+                </div>
+                <span id="cap-status-percent" class="clear-badge">0%</span>
+              </div>
+              <div id="cap-status-box" class="audio-status-box">
+                <div class="audio-progress-bar-wrap">
+                  <div id="cap-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <button id="btn-cap-generate" class="btn-audio-primary" title="Transcribe selected audio/video layer and create word-animated captions on timeline">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                <span id="btn-cap-generate-text">Generate &amp; Apply Captions</span>
+              </button>
+            </div>
+
+            <!-- R2: EDITABLE TRANSCRIPT -->
+            <div class="glass-card card-r2">
+              <div class="card-header-bar">
+                <span class="card-label">Transcript</span>
+                <button id="btn-cap-apply" type="button" class="cap-mini-apply" disabled title="Re-apply edited captions to timeline (replaces previous captions)">Apply Edited</button>
+              </div>
+              <div id="cap-transcript-list" class="cap-transcript-list">
+                <div class="cap-transcript-empty">Run Generate to preview &amp; edit words</div>
+              </div>
+            </div>
+
+            <!-- R3: TYPOGRAPHY & ENGINE -->
+            <div class="glass-card card-r3">
+              <div class="card-label">Typography &amp; Engine</div>
+              <div class="cap-typo-row">
+                <label class="cap-typo-box" title="Caption font size (px)">
+                  <span>Size</span>
+                  <input type="number" id="cap-font-size" value="72" min="16" max="240" step="2" />
+                </label>
+                <label class="cap-typo-box" title="Vertical position (% of comp height)">
+                  <span>Pos Y%</span>
+                  <input type="number" id="cap-pos-y" value="78" min="10" max="95" step="1" />
+                </label>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Engine</span>
+                <span id="cap-active-engine-badge" class="stat-v">Fast Quality ✓</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Cache</span>
+                <span id="cap-right-cache" class="stat-v">0 KB</span>
+              </div>
+            </div>
+
+            <!-- R4: MASCOT WRAP -->
+            <div class="glass-card card-r4">
+              <div class="card-label">Mascot Wrap</div>
+              <div class="pill-btn active-clear slim">
+                <span id="cap-wrap-label">Tight · Top ✓</span>
+              </div>
+              <span id="cap-mascot-name" class="mini-caption">Columbina · Active</span>
+            </div>
+
+          </div><!-- /.tight-col-right -->
+        </div>
+      </div> <!-- /#tab-caption -->
 
     </div> <!-- /.workspace-stage -->
 
@@ -643,6 +804,22 @@
             </div>
           </div>
 
+          <!-- L5: AI ENGINE SETUP -->
+          <div class="glass-card card-l4 prefs-card engine-setup-card">
+            <div class="card-header-bar">
+              <span class="card-label">AI Engine Setup</span>
+              <span id="eng-setup-badge" class="clear-badge">Check</span>
+            </div>
+            <div id="eng-setup-status-text" class="mini-caption engine-status-line">Checking Python, GPU &amp; models...</div>
+            <div id="eng-setup-progress-box" class="engine-progress-wrap">
+              <div id="eng-setup-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
+            </div>
+            <div class="engine-setup-actions">
+              <button type="button" id="btn-engine-check" class="pill-btn mini-btn" title="Check Python, GPU/CPU, FFmpeg &amp; cached AI models">Check</button>
+              <button type="button" id="btn-engine-install" class="pill-btn active-clear mini-btn flex-1" title="Install/Repair Python, CUDA/CPU packages, FFmpeg &amp; default models">Setup AI Engine</button>
+            </div>
+          </div>
+
         </div><!-- /.tight-col-left -->
 
         <!-- PREFS RIGHT COLUMN -->
@@ -698,9 +875,25 @@
             </div>
           </div>
 
-          <!-- R3: STORAGE DETAILS -->
+          <!-- R3: MODELS & STORAGE -->
           <div class="glass-card card-r3 prefs-card">
-            <div class="card-label">Storage Details</div>
+            <div class="card-label">Models &amp; Storage</div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Audio AI</span>
+              <span id="eng-status-audio" class="stat-v">...</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Bg Remover</span>
+              <span id="eng-status-bg" class="stat-v">...</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Caption</span>
+              <span id="eng-status-caption" class="stat-v">...</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Compute</span>
+              <span id="eng-status-compute" class="stat-v">...</span>
+            </div>
             <div class="stat-pill-row">
               <span class="stat-k">Cutouts</span>
               <span id="cache-size-cutouts" class="stat-v">0 KB</span>
@@ -710,8 +903,8 @@
               <span id="cache-size-stems" class="stat-v">0 KB</span>
             </div>
             <div class="stat-pill-row">
-              <span class="stat-k">Panel</span>
-              <span class="stat-v">CEP v4</span>
+              <span class="stat-k">Captions</span>
+              <span id="cache-size-captions" class="stat-v">0 KB</span>
             </div>
           </div>
 
@@ -762,8 +955,10 @@
   </div>
 
   <script src="js/CSInterface.js"></script>
+  <script src="js/engineManager.js"></script>
   <script src="js/audioSeparator.js"></script>
   <script src="js/bgRemover.js"></script>
+  <script src="js/autoCaption.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

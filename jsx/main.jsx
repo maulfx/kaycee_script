@@ -172,6 +172,255 @@ function _fixPcLayer(comp, pcName, spanIn, spanOut, topIndex) {
     }
 }
 
+// ── Decomp (Un-Precomp) ──────────────────────────────────────
+// shift = false → ekstrak layer keluar dari Pre-Comp lalu hapus layer Pre-Comp lama
+// shift = true  → ekstrak layer keluar dari Pre-Comp dan simpan Pre-Comp lama (hidden/disabled)
+function _isLayerTransformed(lyr, comp) {
+    try {
+        if (lyr.parent) return true;
+        var pos = lyr.transform.position;
+        if (pos.numKeys > 0) return true;
+        var pv = pos.value;
+        if (Math.abs(pv[0] - comp.width / 2) > 0.5 || Math.abs(pv[1] - comp.height / 2) > 0.5) return true;
+        if (lyr.threeDLayer && pv.length >= 3 && Math.abs(pv[2]) > 0.5) return true;
+
+        var anc = lyr.transform.anchorPoint;
+        if (anc.numKeys > 0) return true;
+        var av = anc.value;
+        var sw = (lyr.source && lyr.source.width) ? lyr.source.width : comp.width;
+        var sh = (lyr.source && lyr.source.height) ? lyr.source.height : comp.height;
+        if (Math.abs(av[0] - sw / 2) > 0.5 || Math.abs(av[1] - sh / 2) > 0.5) return true;
+
+        var scl = lyr.transform.scale;
+        if (scl.numKeys > 0) return true;
+        var sv = scl.value;
+        if (Math.abs(sv[0] - 100) > 0.05 || Math.abs(sv[1] - 100) > 0.05) return true;
+        if (lyr.threeDLayer && sv.length >= 3 && Math.abs(sv[2] - 100) > 0.05) return true;
+
+        if (lyr.threeDLayer) {
+            if (lyr.transform.xRotation.numKeys > 0 || Math.abs(lyr.transform.xRotation.value) > 0.05) return true;
+            if (lyr.transform.yRotation.numKeys > 0 || Math.abs(lyr.transform.yRotation.value) > 0.05) return true;
+            if (lyr.transform.zRotation.numKeys > 0 || Math.abs(lyr.transform.zRotation.value) > 0.05) return true;
+        } else {
+            if (lyr.transform.rotation.numKeys > 0 || Math.abs(lyr.transform.rotation.value) > 0.05) return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
+function kaycee_deComp(keepOriginal) {
+    try {
+        var comp = kaycee_getComp();
+        if (!comp) return _err("No active composition.");
+
+        var selected = comp.selectedLayers;
+        if (!selected || selected.length === 0) return _err("No layers selected.");
+
+        // Kumpulkan hanya layer yang benar-benar Pre-Comp (CompItem)
+        var pcLayers = [];
+        for (var i = 0; i < selected.length; i++) {
+            if (selected[i].source && (selected[i].source instanceof CompItem)) {
+                pcLayers.push(selected[i]);
+            }
+        }
+        if (pcLayers.length === 0) {
+            return _err("Please select at least one Pre-Comp layer to Decomp.");
+        }
+
+        // Proses dari index terbesar ke terkecil agar index di atasnya stabil
+        pcLayers.sort(function (a, b) { return b.index - a.index; });
+
+        app.beginUndoGroup("Kaycee Decomp");
+
+        var allExtracted = [];
+
+        for (var p = 0; p < pcLayers.length; p++) {
+            var pcLayer = pcLayers[p];
+            var innerComp = pcLayer.source;
+            if (!innerComp || innerComp.numLayers === 0) continue;
+
+            var pcStart = pcLayer.startTime;
+            var pcIn    = pcLayer.inPoint;
+            var pcOut   = pcLayer.outPoint;
+            var totalInner = innerComp.numLayers;
+
+            // Buat Null helper hanya jika Pre-Comp punya transform/parent non-default
+            var helperNull = null;
+            if (_isLayerTransformed(pcLayer, comp)) {
+                helperNull = comp.layers.addNull();
+                helperNull.name = pcLayer.name + " [Decomp Null]";
+                helperNull.inPoint = pcIn;
+                helperNull.outPoint = pcOut;
+                try {
+                    if (pcLayer.threeDLayer) helperNull.threeDLayer = true;
+                    helperNull.transform.anchorPoint.setValue([50, 50]);
+                    if (pcLayer.transform.position.dimensionsSeparated) {
+                        helperNull.transform.position.dimensionsSeparated = true;
+                        helperNull.transform.xPosition.setValue(pcLayer.transform.xPosition.value);
+                        helperNull.transform.yPosition.setValue(pcLayer.transform.yPosition.value);
+                        if (pcLayer.threeDLayer) helperNull.transform.zPosition.setValue(pcLayer.transform.zPosition.value);
+                    } else {
+                        helperNull.transform.position.setValue(pcLayer.transform.position.value);
+                    }
+                    helperNull.transform.scale.setValue(pcLayer.transform.scale.value);
+                    if (pcLayer.threeDLayer) {
+                        helperNull.transform.xRotation.setValue(pcLayer.transform.xRotation.value);
+                        helperNull.transform.yRotation.setValue(pcLayer.transform.yRotation.value);
+                        helperNull.transform.zRotation.setValue(pcLayer.transform.zRotation.value);
+                    } else {
+                        helperNull.transform.rotation.setValue(pcLayer.transform.rotation.value);
+                    }
+                    if (pcLayer.parent) helperNull.parent = pcLayer.parent;
+                } catch (e) {}
+            }
+
+            // Catat info timing & parent dari setiap layer di dalam innerComp
+            var meta = {};
+            for (var m = 1; m <= totalInner; m++) {
+                var srcLyr = innerComp.layer(m);
+                meta[m] = {
+                    startTime: srcLyr.startTime,
+                    inPoint: srcLyr.inPoint,
+                    outPoint: srcLyr.outPoint,
+                    parentIdx: srcLyr.parent ? srcLyr.parent.index : 0,
+                    wasLocked: srcLyr.locked
+                };
+            }
+
+            // Copy layer dari bawah ke atas (totalInner..1) agar urutan atas-bawah terjaga
+            var newMap = {};
+            var extractedForThis = [];
+            for (var k = totalInner; k >= 1; k--) {
+                var src = innerComp.layer(k);
+                var wasLocked = src.locked;
+                if (wasLocked) { try { src.locked = false; } catch (e) {} }
+                src.copyToComp(comp);
+                if (wasLocked) { try { src.locked = true; } catch (e) {} }
+
+                var copied = comp.layer(1);
+                newMap[k] = copied;
+            }
+
+            // Sesuaikan timing, parent, dan pindahkan tepat di atas pcLayer
+            for (var idx = 1; idx <= totalInner; idx++) {
+                var lyr = newMap[idx];
+                var info = meta[idx];
+                if (!lyr) continue;
+
+                try { if (lyr.locked) lyr.locked = false; } catch (e) {}
+
+                try {
+                    lyr.startTime = info.startTime + pcStart;
+                    var desiredIn  = info.inPoint + pcStart;
+                    var desiredOut = info.outPoint + pcStart;
+                    if (desiredIn < pcIn && pcIn < desiredOut) desiredIn = pcIn;
+                    if (desiredOut > pcOut && pcOut > desiredIn) desiredOut = pcOut;
+                    lyr.inPoint = desiredIn;
+                    lyr.outPoint = desiredOut;
+                } catch (e) {}
+
+                try { lyr.moveBefore(pcLayer); } catch (e) {}
+                extractedForThis.push(lyr);
+                allExtracted.push(lyr);
+            }
+
+            // Pulihkan relasi parent antar layer hasil decomp (atau ke helperNull)
+            for (var r = 1; r <= totalInner; r++) {
+                var rLyr = newMap[r];
+                var rInfo = meta[r];
+                if (!rLyr) continue;
+                try {
+                    if (rInfo.parentIdx > 0 && newMap[rInfo.parentIdx]) {
+                        rLyr.parent = newMap[rInfo.parentIdx];
+                    } else if (helperNull) {
+                        rLyr.parent = helperNull;
+                    }
+                    if (rInfo.wasLocked) rLyr.locked = true;
+                } catch (e) {}
+            }
+
+            if (helperNull) {
+                try { helperNull.moveBefore(extractedForThis[0]); } catch (e) {}
+                allExtracted.push(helperNull);
+            }
+
+            if (keepOriginal) {
+                try { pcLayer.enabled = false; pcLayer.selected = false; } catch (e) {}
+            } else {
+                try {
+                    if (pcLayer.locked) pcLayer.locked = false;
+                    pcLayer.remove();
+                } catch (e) {}
+            }
+        }
+
+        // Seleksi semua layer hasil decomp agar langsung terlihat
+        for (var d = 1; d <= comp.numLayers; d++) {
+            try { comp.layer(d).selected = false; } catch (e) {}
+        }
+        for (var s = 0; s < allExtracted.length; s++) {
+            try { allExtracted[s].selected = true; } catch (e) {}
+        }
+
+        app.endUndoGroup();
+        return _ok();
+    } catch (e) {
+        try { app.endUndoGroup(); } catch (ex) {}
+        return _err("Decomp failed: " + e.toString());
+    }
+}
+
+// ── Invert Layer (Flip Horizontal / Vertical) ────────────────
+// vertical = false (tanpa Shift) → Flip Horizontal (Scale X * -1)
+// vertical = true  (pakai Shift) → Flip Vertical   (Scale Y * -1)
+function kaycee_invertLayer(vertical) {
+    try {
+        var comp = kaycee_getComp();
+        if (!comp) return _err("No active composition.");
+
+        var layers = comp.selectedLayers;
+        if (!layers || layers.length === 0) return _err("No layers selected.");
+
+        var axis = vertical ? 1 : 0;
+        var flipVal = function (v) {
+            var arr = [v[0], v[1]];
+            if (v.length >= 3) arr.push(v[2]);
+            arr[axis] = -arr[axis];
+            return arr;
+        };
+
+        app.beginUndoGroup(vertical ? "Invert Layer (Vertical)" : "Invert Layer (Horizontal)");
+
+        var flippedCount = 0;
+        for (var i = 0; i < layers.length; i++) {
+            var lyr = layers[i];
+            if (lyr.locked) continue;
+            var sc = null;
+            try { sc = lyr.transform.scale; } catch (e) { sc = null; }
+            if (!sc) continue;
+
+            if (sc.numKeys > 0) {
+                for (var k = 1; k <= sc.numKeys; k++) {
+                    sc.setValueAtKey(k, flipVal(sc.keyValue(k)));
+                }
+            } else {
+                sc.setValue(flipVal(sc.value));
+            }
+            flippedCount++;
+        }
+
+        app.endUndoGroup();
+
+        if (flippedCount === 0) {
+            return _err("No unlocked layers with Scale property could be flipped.");
+        }
+        return _ok();
+    } catch (e) {
+        try { app.endUndoGroup(); } catch (ex) {}
+        return _err("Invert Layer failed: " + e.toString());
+    }
+}
+
 // ── Motion Tile / Twixtor Pro ─────────────────────────────────
 // shift = false → add Twixtor Pro
 // shift = true  → add Motion Tile
@@ -830,17 +1079,31 @@ function kaycee_setCompFps(fps) {
 
 // ── Audio Separation Helpers ─────────────────────────────────
 
-// Cari file media (audio atau image) di dalam Pre-Comp (termasuk precomp bersarang)
-function _findMediaInComp(innerComp, mediaType, currentOffset) {
+// Cari file media (audio atau image) di dalam Pre-Comp (dengan dedup comp, maxDepth, & lazy file.exists)
+function _findMediaInComp(innerComp, mediaType, currentOffset, visited, depth) {
     if (!innerComp || !(innerComp instanceof CompItem)) return null;
     if (currentOffset === undefined || currentOffset === null) currentOffset = 0;
+    if (!visited) visited = {};
+    if (depth === undefined || depth === null) depth = 0;
+    if (depth > 8 || visited[innerComp.id]) return null;
+    visited[innerComp.id] = true;
 
     for (var i = 1; i <= innerComp.numLayers; i++) {
         var l = innerComp.layer(i);
-        if (!l) continue;
+        if (!l || !l.source) continue;
 
-        // Cek jika layer ini memiliki source FootageItem dengan file di disk
-        if (l.source && (l.source instanceof FootageItem) && l.source.file && l.source.file.exists) {
+        if (mediaType === "audio") {
+            var isAudActive = true;
+            try { if (l.audioEnabled === false) isAudActive = false; } catch (ex) {}
+            if (!isAudActive) continue;
+        } else if (mediaType === "image") {
+            var isVis = true;
+            try { if (l.enabled === false) isVis = false; } catch (ex) {}
+            if (!isVis) continue;
+        }
+
+        // Cek jika layer ini memiliki source FootageItem dengan file di disk (cek ekstensi dulu sebelum disk I/O .exists)
+        if ((l.source instanceof FootageItem) && l.source.file) {
             var fPath = l.source.file.fsName;
             var fLower = fPath.toLowerCase();
 
@@ -860,12 +1123,8 @@ function _findMediaInComp(innerComp, mediaType, currentOffset) {
                 );
                 // Valid jika file audio murni, atau file video yang memiliki track audio aktif
                 var isAudioValid = isAudioOnlyExt || (hasAud && isVideoExt) || hasAud;
-                var isAudActive = true;
-                try {
-                    if (l.audioEnabled === false) isAudActive = false;
-                } catch(ex) {}
 
-                if (isAudioValid && isAudActive) {
+                if (isAudioValid && l.source.file.exists) {
                     return {
                         layer: l,
                         file: l.source.file,
@@ -882,7 +1141,7 @@ function _findMediaInComp(innerComp, mediaType, currentOffset) {
                     fLower.indexOf('.psd') !== -1 || fLower.indexOf('.tif') !== -1 ||
                     fLower.indexOf('.tiff') !== -1 || fLower.indexOf('.bmp') !== -1
                 );
-                if (isImageExt) {
+                if (isImageExt && l.source.file.exists) {
                     return {
                         layer: l,
                         file: l.source.file,
@@ -893,9 +1152,14 @@ function _findMediaInComp(innerComp, mediaType, currentOffset) {
                     };
                 }
             }
-        } else if (l.source && (l.source instanceof CompItem)) {
+        } else if (l.source instanceof CompItem) {
+            if (mediaType === "audio") {
+                var compHasAud = true;
+                try { if (l.hasAudio === false) compHasAud = false; } catch (ex) {}
+                if (!compHasAud) continue;
+            }
             // Pre-comp bersarang (nested), telusuri ke dalam
-            var nested = _findMediaInComp(l.source, mediaType, currentOffset + l.startTime);
+            var nested = _findMediaInComp(l.source, mediaType, currentOffset + l.startTime, visited, depth + 1);
             if (nested) return nested;
         }
     }
@@ -920,7 +1184,8 @@ function _exportCompCurrentFrame(comp, lyr) {
 }
 
 // Get currently selected layer's audio file info (supports normal layers & pre-comps)
-function kaycee_getSelectedAudioLayer() {
+// previewOnly = true → mode cepat O(1) hanya ambil nama & durasi tanpa telusuri precomp bersarang
+function kaycee_getSelectedAudioLayer(previewOnly) {
     try {
         var comp = kaycee_getComp();
         if (!comp) return _err("No active composition in After Effects.");
@@ -931,35 +1196,62 @@ function kaycee_getSelectedAudioLayer() {
         }
 
         var lyr = layers[0];
+        var isPc = !!(lyr.source && (lyr.source instanceof CompItem));
+        var isFoot = !!(lyr.source && (lyr.source instanceof FootageItem));
+
+        if (!isPc && !(isFoot && lyr.source.file)) {
+            return _err("Layer '" + lyr.name + "' is not a media file on disk (must be audio/video).");
+        }
+
+        if (previewOnly) {
+            if (isFoot) {
+                var pLower = lyr.source.file.fsName.toLowerCase();
+                var pIsImg = (pLower.indexOf('.png') !== -1 || pLower.indexOf('.jpg') !== -1 || pLower.indexOf('.jpeg') !== -1 || pLower.indexOf('.webp') !== -1 || pLower.indexOf('.psd') !== -1 || pLower.indexOf('.bmp') !== -1);
+                if (pIsImg && !lyr.hasAudio) {
+                    return _err("Selected layer '" + lyr.name + "' is not an audio/video layer.");
+                }
+            }
+            var qDur = Math.max(0, lyr.outPoint - lyr.inPoint);
+            return JSON.stringify({
+                ok: true,
+                name: lyr.name,
+                filePath: (isFoot && lyr.source.file) ? lyr.source.file.fsName : "",
+                hasAudio: !!lyr.hasAudio,
+                inPoint: lyr.inPoint,
+                outPoint: lyr.outPoint,
+                startTime: lyr.startTime,
+                trimStart: 0,
+                trimDuration: qDur,
+                innerOffset: 0,
+                index: lyr.index,
+                compId: comp.id,
+                isPreComp: isPc,
+                previewOnly: true
+            });
+        }
+
         var file = null;
         var trimStart = 0;    // detik awal di file asli yang perlu dipotong
         var trimDuration = -1; // durasi (detik) yang dipakai; -1 = tidak perlu trim
 
-        if (lyr.source && lyr.source.file) {
+        if (isFoot && lyr.source.file) {
             // Layer biasa (footage langsung)
             file = lyr.source.file;
-            // Hitung trim berdasarkan inPoint/outPoint layer di comp
-            // inPoint = waktu di comp; startTime = waktu layer mulai relatif ke file
-            // trimStart di file asli = inPoint - startTime (waktu yang dipakai di file)
             trimStart = lyr.inPoint - lyr.startTime;
             if (trimStart < 0) trimStart = 0;
             trimDuration = lyr.outPoint - lyr.inPoint;
-        } else if (lyr.source && (lyr.source instanceof CompItem)) {
+        } else if (isPc) {
             // Layer adalah Pre-Comp: cari file audio di dalamnya
             var found = _findMediaInComp(lyr.source, "audio", 0);
             if (found) {
                 file = found.file;
-                // trimStart di file asli = (inPoint precomp - startTime precomp) - found.offset
-                // found.offset = total startTime layer di dalam precomp (relatif ke precomp time 0)
-                var precompInnerStart = lyr.inPoint - lyr.startTime; // waktu di dalam precomp saat precomp layer dimulai
+                var precompInnerStart = lyr.inPoint - lyr.startTime;
                 trimStart = precompInnerStart - found.offset;
                 if (trimStart < 0) trimStart = 0;
-                trimDuration = lyr.outPoint - lyr.inPoint; // durasi yang terlihat = sesuai precomp layer di parent
+                trimDuration = lyr.outPoint - lyr.inPoint;
             } else {
                 return _err("Layer Pre-Comp '" + lyr.name + "' tidak berisi file audio/video di dalamnya.");
             }
-        } else {
-            return _err("Layer '" + lyr.name + "' is not a media file on disk (must be audio/video).");
         }
 
         var info = {
@@ -975,7 +1267,7 @@ function kaycee_getSelectedAudioLayer() {
             innerOffset: 0,
             index: lyr.index,
             compId: comp.id,
-            isPreComp: (lyr.source instanceof CompItem)
+            isPreComp: isPc
         };
 
         return JSON.stringify(info);
@@ -1097,7 +1389,7 @@ function kaycee_importAndAddStems(vocalsPath, instPath, targetLayerIndex, muteOr
 // ── AI Image Background Removal (Cutout) ──────────────────────
 
 // Detect currently selected image layer in After Effects (supports normal layers & pre-comps)
-function kaycee_getSelectedImageLayer() {
+function kaycee_getSelectedImageLayer(previewOnly) {
     try {
         var comp = kaycee_getComp();
         if (!comp) return _err("No active composition in After Effects.");
@@ -1112,7 +1404,7 @@ function kaycee_getSelectedImageLayer() {
         var width = 0;
         var height = 0;
 
-        if (lyr.source && (lyr.source instanceof FootageItem) && lyr.source.file && lyr.source.file.exists) {
+        if (lyr.source && (lyr.source instanceof FootageItem) && lyr.source.file) {
             var fPath = lyr.source.file.fsName;
             var fLower = fPath.toLowerCase();
             var isImage = (
@@ -1129,11 +1421,26 @@ function kaycee_getSelectedImageLayer() {
             if (!isImage) {
                 return _err("Selected layer '" + lyr.name + "' is not a supported image file (PNG, JPG, PSD, WebP, etc.).");
             }
+            if (!previewOnly && !lyr.source.file.exists) {
+                return _err("Image file not found on disk: " + fPath);
+            }
             filePath = fPath;
             width = lyr.source.width;
             height = lyr.source.height;
 
         } else if (lyr.source && (lyr.source instanceof CompItem)) {
+            if (previewOnly) {
+                return JSON.stringify({
+                    ok: true,
+                    name: lyr.name,
+                    index: lyr.index,
+                    filePath: "",
+                    width: comp.width,
+                    height: comp.height,
+                    isPreComp: true,
+                    previewOnly: true
+                });
+            }
             // Pre-Comp layer:
             // 1. Cek apakah ada layer gambar di dalam precomp
             var found = _findMediaInComp(lyr.source, "image", 0);
@@ -1247,5 +1554,162 @@ function kaycee_importAndAddCutout(pngPath, targetLayerIndex, hideOriginal, qual
     } catch (e) {
         try { app.endUndoGroup(); } catch(ex) {}
         return _err("Failed to import cutout into AE: " + e.toString());
+    }
+}
+
+// ============================================================
+// Auto Caption (Plain AE Text Layers + Per-Word Opacity Reveal)
+// ============================================================
+function _capParseJson(str) {
+    if (typeof JSON !== "undefined" && typeof JSON.parse === "function") {
+        return JSON.parse(str);
+    }
+    return eval("(" + str + ")");
+}
+
+function kaycee_generateCaptions(payloadFilePath) {
+    try {
+        var f = new File(payloadFilePath);
+        if (!f.exists) return _err("Caption payload file not found: " + payloadFilePath);
+        f.encoding = "UTF-8";
+        if (!f.open("r")) return _err("Cannot open caption payload file.");
+        var raw = f.read();
+        f.close();
+
+        var data = _capParseJson(raw);
+        if (!data || !data.cues || data.cues.length === 0) {
+            return _err("Caption payload contains no cues.");
+        }
+
+        // Resolve target composition (by compId or active comp)
+        var comp = null;
+        if (data.compId) {
+            for (var ci = 1; ci <= app.project.numItems; ci++) {
+                var item = app.project.item(ci);
+                if ((item instanceof CompItem) && item.id === data.compId) {
+                    comp = item;
+                    break;
+                }
+            }
+        }
+        if (!comp) comp = kaycee_getComp();
+        if (!comp) return _err("No active composition in After Effects.");
+
+        var baseIn    = Number(data.baseInPoint) || 0;
+        var fontSize  = Math.max(16, Math.min(300, Number(data.fontSize) || 72));
+        var posY      = Math.max(5, Math.min(95, Number(data.posY) || 78));
+        var cues      = data.cues;
+        var tagPrefix = "[KayceeCaption]";
+
+        app.beginUndoGroup("Kaycee Auto Captions");
+
+        // Optionally remove previous Kaycee Auto Caption layers on Re-Apply
+        if (data.replaceExisting) {
+            for (var rm = comp.numLayers; rm >= 1; rm--) {
+                var oldLyr = comp.layer(rm);
+                if (oldLyr.comment && oldLyr.comment.indexOf(tagPrefix) === 0) {
+                    try {
+                        if (oldLyr.locked) oldLyr.locked = false;
+                        oldLyr.remove();
+                    } catch (e) {}
+                }
+            }
+        }
+
+        var centerAnchorExpr =
+            "var r = sourceRectAtTime(time, false);\n" +
+            "[r.left + r.width / 2, r.top + r.height / 2];";
+
+        var createdCount = 0;
+
+        // Build cues in reverse so cue #1 stays at top of stack cleanly
+        for (var i = cues.length - 1; i >= 0; i--) {
+            var cue = cues[i];
+            if (!cue || !cue.text) continue;
+
+            var cText = String(cue.text);
+            var absStart = baseIn + (Number(cue.start) || 0);
+            var absEnd   = Math.max(absStart + 0.08, baseIn + (Number(cue.end) || 0.2));
+
+            // addText() inherits After Effects' active / last-chosen font & Character panel styling
+            var txtLayer = comp.layers.addText(cText);
+            txtLayer.name = "CAP " + (i + 1) + " · " + cText.substring(0, 22);
+            txtLayer.comment = tagPrefix;
+            txtLayer.label = 11;
+
+            // Keep AE's active font & fill/stroke style untouched; only apply size & center alignment
+            var textProp = txtLayer.property("ADBE Text Properties").property("ADBE Text Document");
+            var textDoc = textProp.value;
+            textDoc.fontSize = fontSize;
+            textDoc.justification = ParagraphJustification.CENTER_JUSTIFY;
+            textProp.setValue(textDoc);
+
+            // Timing
+            txtLayer.startTime = absStart;
+            txtLayer.inPoint   = absStart;
+            txtLayer.outPoint  = absEnd;
+
+            // Auto-center anchor & lower-third / custom Y position
+            try { txtLayer.transform.anchorPoint.expression = centerAnchorExpr; } catch (e) {}
+            txtLayer.transform.position.setValue([comp.width / 2, comp.height * (posY / 100)]);
+
+            // Per-word opacity reveal animation (plain text, words fade in one by one on timestamp)
+            var words = cue.words || [];
+            if (words.length > 0) {
+                try {
+                    var anims = txtLayer.property("ADBE Text Properties").property("ADBE Text Animators");
+                    var anim  = anims.addProperty("ADBE Text Animator");
+                    anim.name = "Word Opacity";
+
+                    var aProps = anim.property("ADBE Text Animator Properties");
+                    var opP    = aProps.addProperty("ADBE Text Opacity");
+                    opP.setValue(0);
+
+                    var sel = anim.property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+                    var adv = sel.property("ADBE Text Range Advanced");
+                    adv.property("ADBE Text Range Units").setValue(2); // 2 = Index
+                    adv.property("ADBE Text Range Type2").setValue(3); // 3 = Words
+
+                    var pairs = [];
+                    for (var wi = 0; wi < words.length; wi++) {
+                        var ws = (baseIn + (Number(words[wi].start) || 0)).toFixed(3);
+                        var we = (baseIn + (Number(words[wi].end) || 0)).toFixed(3);
+                        pairs.push("[" + ws + "," + we + "]");
+                    }
+                    var tableJs = "[" + pairs.join(",") + "]";
+
+                    var startExpr =
+                        "var w = " + tableJs + ";\n" +
+                        "var srcTxt = ('' + text.sourceText).replace(/^\\s+|\\s+$/g, '');\n" +
+                        "var total = Math.max(w.length, srcTxt ? srcTxt.split(/\\s+/).length : 1);\n" +
+                        "var pos = 0;\n" +
+                        "for (var i = 0; i < w.length; i++) {\n" +
+                        "  var st = w[i][0];\n" +
+                        "  var nextSt = (i + 1 < w.length) ? w[i + 1][0] : Math.max(st + 0.06, w[i][1]);\n" +
+                        "  var dur = Math.min(0.12, Math.max(0.02, (nextSt - st) * 0.75));\n" +
+                        "  if (time < st) break;\n" +
+                        "  var p = Math.min(1, (time - st) / dur);\n" +
+                        "  pos = i + p;\n" +
+                        "}\n" +
+                        "if (w.length > 0 && pos >= w.length) pos = total;\n" +
+                        "pos;";
+
+                    var endExpr =
+                        "var srcTxt = ('' + text.sourceText).replace(/^\\s+|\\s+$/g, '');\n" +
+                        "Math.max(1, srcTxt ? srcTxt.split(/\\s+/).length : 1);";
+
+                    sel.property("ADBE Text Index Start").expression = startExpr;
+                    sel.property("ADBE Text Index End").expression   = endExpr;
+                } catch (animErr) {}
+            }
+
+            createdCount++;
+        }
+
+        app.endUndoGroup();
+        return JSON.stringify({ ok: true, count: createdCount });
+    } catch (e) {
+        try { app.endUndoGroup(); } catch (ex) {}
+        return _err("Auto Caption generation failed: " + e.toString());
     }
 }

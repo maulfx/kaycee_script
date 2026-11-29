@@ -74,51 +74,83 @@ def main():
         os.makedirs(out_dir, exist_ok=True)
     
     print("[PROGRESS:15] Initializing AI Engine...", flush=True)
-    
+
     model_name = get_model_key(args.model)
-    
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+
     try:
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        import gpu_env
+        gpu_env.register_runtime_paths(script_dir)
+        providers, compute_label = gpu_env.get_ort_providers()
+        cpu_threads = gpu_env.recommended_cpu_threads()
+    except Exception:
+        providers, compute_label = ["CPUExecutionProvider"], "CPU"
+        cpu_threads = 4
+
+    try:
+        import onnxruntime as ort
         import rembg
     except Exception as e:
         sys.stderr.write(f"Failed to load AI libraries: {e}\n")
         sys.exit(1)
-        
-    print(f"[PROGRESS:30] Loading AI Model ({model_name})...", flush=True)
-    
-    session = None
-    try:
-        session = rembg.new_session(model_name)
-    except Exception as e:
-        # Fallback cascade: isnet -> birefnet-general-lite -> u2net
-        print(f"[WARN] Failed to load {model_name}: {e}. Trying fallback...", flush=True)
-        fallbacks = ["isnet-general-use", "birefnet-general-lite", "u2net"]
-        for fb in fallbacks:
-            if fb == model_name:
-                continue
-            try:
-                session = rembg.new_session(fb)
-                model_name = fb
-                print(f"[INFO] Using fallback model: {fb}", flush=True)
-                break
-            except Exception:
-                continue
-                
+
+    def make_session(target_name, target_providers):
+        opts = ort.SessionOptions()
+        opts.inter_op_num_threads = cpu_threads
+        opts.intra_op_num_threads = cpu_threads
+        return rembg.new_session(target_name, sess_opts=opts, providers=target_providers)
+
+    def init_with_fallback(primary_name, target_providers):
+        try:
+            return make_session(primary_name, target_providers), primary_name
+        except Exception as e:
+            print(f"[WARN] Failed to load {primary_name} on {target_providers[0]}: {e}. Trying fallback...", flush=True)
+            fallbacks = ["isnet-general-use", "birefnet-general-lite", "u2net"]
+            for fb in fallbacks:
+                if fb == primary_name:
+                    continue
+                try:
+                    sess = make_session(fb, target_providers)
+                    print(f"[INFO] Using fallback model: {fb}", flush=True)
+                    return sess, fb
+                except Exception:
+                    continue
+        return None, primary_name
+
+    print(f"[PROGRESS:30] Loading AI Model ({model_name}) on {compute_label}...", flush=True)
+
+    session, model_name = init_with_fallback(model_name, providers)
+    if session is None and providers != ["CPUExecutionProvider"]:
+        print("[WARN] GPU model initialization failed. Falling back to CPU...", flush=True)
+        providers = ["CPUExecutionProvider"]
+        compute_label = "CPU"
+        session, model_name = init_with_fallback(model_name, providers)
+
     if session is None:
-        sys.stderr.write(f"Failed to initialize any AI background removal model.\n")
+        sys.stderr.write("Failed to initialize any AI background removal model.\n")
         sys.exit(1)
-        
+
     try:
         with Image.open(input_path) as raw_img:
             # Handle EXIF orientation properly
             img = ImageOps.exif_transpose(raw_img)
-            
-            # Perform safe, high-resolution background removal
-            cutout = safe_remove_background(img, session=session)
-            
+
+            # Perform safe, high-resolution background removal (auto CPU retry if GPU VRAM exhausted)
+            try:
+                cutout = safe_remove_background(img, session=session)
+            except Exception as gpu_err:
+                if providers == ["CPUExecutionProvider"]:
+                    raise
+                print(f"[WARN] GPU inference failed ({gpu_err}). Retrying cleanly on CPU...", flush=True)
+                cpu_session = make_session(model_name, ["CPUExecutionProvider"])
+                cutout = safe_remove_background(img, session=cpu_session)
+
             print("[PROGRESS:90] Saving transparent PNG...", flush=True)
             cutout.save(output_path, format="PNG")
-            
-        print(f"[PROGRESS:100] Background removed successfully!", flush=True)
+
+        print(f"[PROGRESS:100] Background removed successfully! ({compute_label})", flush=True)
         print(f"[SUCCESS] {output_path}", flush=True)
         sys.exit(0)
     except Exception as e:

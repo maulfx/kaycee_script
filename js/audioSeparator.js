@@ -2,7 +2,6 @@
    Kaycee CEP Panel — audioSeparator.js
    Handles Audio Source Separation (MDX-Net & BS-RoFormer)
    and Auto-Importing Stems back to After Effects timeline.
-   Includes 1-Click Auto Setup Engine for non-technical users.
    ============================================================ */
 
 'use strict';
@@ -18,13 +17,12 @@
   var currentSelectedLayer = null;
   var selectedModel = 'mdx'; // 'mdx' (Fast) or 'roformer' (Quality)
   var isProcessing = false;
-  var isInstallingEngine = false;
   var engineInstalled = false;
 
   // DOM elements cache
   var elStatusBox, elStatusText, elStatusPercent, elProgressBar, elBtnSeparate;
   var elEngineStatusBox, elEngineDot, elEngineTitle, elEngineSub,
-      elBtnEngineSetup, elBtnEngineCheck, elLayerName, elLayerPath, elBtnRefresh;
+      elLayerName, elLayerPath, elBtnRefresh;
 
   function initAudioSeparator() {
     elStatusBox        = document.getElementById('audio-status-box');
@@ -32,6 +30,7 @@
     elStatusPercent    = document.getElementById('audio-status-percent');
     elProgressBar      = document.getElementById('audio-progress-bar');
     elBtnSeparate      = document.getElementById('btn-audio-separate');
+    elLayerName        = document.getElementById('audio-layer-title');
 
     // Model selection cards
     var cardFast = document.getElementById('model-card-fast');
@@ -268,125 +267,39 @@
   }
 
   /**
-   * 1-Click Auto Setup Engine for non-technical users
-   */
-  function run1ClickSetup() {
-    if (isInstallingEngine) return;
-    if (!child_process) {
-      alert('Node.js is not active in panel. Ensure --enable-nodejs is set in manifest.xml.');
-      return;
-    }
-
-    isInstallingEngine = true;
-    if (elBtnEngineSetup) {
-      elBtnEngineSetup.disabled = true;
-      var btnText = document.getElementById('btn-engine-setup-text');
-      if (btnText) btnText.textContent = 'Installing Engine...';
-    }
-
-    updateProgress(5, 'Starting Engine Auto-Setup...', 'Preparing 1-click automatic installer...');
-
-    // Resolve path to bin/setup-engine.ps1
-    var scriptPath = '';
-    try {
-      var currentDir = window.location.pathname;
-      if (process.platform === 'win32' && currentDir.startsWith('/')) {
-        currentDir = currentDir.substring(1);
-      }
-      var panelRoot = path.dirname(decodeURIComponent(currentDir));
-      scriptPath = path.join(panelRoot, 'bin', 'setup-engine.ps1');
-    } catch (e) {
-      scriptPath = 'bin/setup-engine.ps1';
-    }
-
-    console.log('[Kaycee Setup] Running script:', scriptPath);
-
-    var setupProc = child_process.spawn('powershell.exe', [
-      '-ExecutionPolicy', 'Bypass',
-      '-NoProfile',
-      '-File', scriptPath
-    ], {
-      windowsHide: true,
-      env: getCustomEnv()
-    });
-
-    var outputLogs = '';
-
-    setupProc.stdout.on('data', function (data) {
-      var str = data.toString();
-      outputLogs += str;
-      console.log('[setup-engine]', str);
-
-      if (str.indexOf('[1/4]') !== -1 || str.indexOf('[1/3]') !== -1) {
-        updateProgress(15, 'Checking / Installing Python...', str.trim());
-      } else if (str.indexOf('[2/4]') !== -1 || str.indexOf('[2/3]') !== -1) {
-        updateProgress(45, 'Installing AI packages & FFmpeg helper...', str.trim());
-      } else if (str.indexOf('[3/4]') !== -1) {
-        updateProgress(75, 'Configuring standalone FFmpeg...', str.trim());
-      } else if (str.indexOf('[4/4]') !== -1) {
-        updateProgress(90, 'Pre-downloading AI model...', str.trim());
-      } else {
-        updateProgress(60, 'Setting up dependencies...', str.trim());
-      }
-    });
-
-    setupProc.stderr.on('data', function (data) {
-      var str = data.toString();
-      outputLogs += str;
-      console.warn('[setup-engine stderr]', str);
-    });
-
-    setupProc.on('error', function (err) {
-      console.error('[setup-engine error]', err);
-      updateProgress(0, 'Auto-Setup Failed', err.message);
-      resetSetupButton();
-    });
-
-    setupProc.on('close', function (code) {
-      resetSetupButton();
-      if (code === 0 || outputLogs.indexOf('SUCCESS') !== -1 || outputLogs.indexOf('SUKSES') !== -1) {
-        updateProgress(100, 'Installation Successful! 🎉', 'AI Audio Engine is ready to use in After Effects.');
-        setEngineStatus(true, 'audio-separator (MDX & RoFormer active)');
-        alert('🎉 AI Audio Engine Installed Successfully!\n\nYou can now select an audio/video layer and click "Separate Audio & Import".');
-      } else {
-        updateProgress(0, 'Installation Requires Attention', outputLogs);
-        alert('Installation did not complete automatically.\n\nDetails: ' + outputLogs.substring(0, 300));
-      }
-    });
-  }
-
-  function resetSetupButton() {
-    isInstallingEngine = false;
-    if (elBtnEngineSetup) {
-      elBtnEngineSetup.disabled = false;
-      var btnText = document.getElementById('btn-engine-setup-text');
-      if (btnText) btnText.textContent = '🚀 1-Click Engine Auto-Setup';
-    }
-  }
-
-  /**
    * Ask ExtendScript for current active layer in AE.
    */
-  function detectActiveLayer(callback) {
+  function detectActiveLayer(callback, previewOnly) {
+    if (isProcessing && typeof callback !== 'function') return;
     if (typeof window.runJSX !== 'function') return;
 
-    window.runJSX('kaycee_getSelectedAudioLayer()', function (rawResult) {
+    var expr = previewOnly ? 'kaycee_getSelectedAudioLayer(true)' : 'kaycee_getSelectedAudioLayer(false)';
+    window.runJSX(expr, function (rawResult) {
       try {
         var res = JSON.parse(rawResult);
-        if (res.ok) {
+        var titleEl = elLayerName || document.getElementById('audio-layer-title');
+        var trackEl = document.getElementById('audio-queue-track');
+        if (res && res.ok) {
+          var lName = res.name || res.layerName || 'Audio Layer';
           currentSelectedLayer = res;
-          if (elLayerName) elLayerName.textContent = res.name;
-          if (elLayerPath) {
-            elLayerPath.textContent = res.filePath;
-            elLayerPath.title = res.filePath;
+          if (titleEl) {
+            titleEl.textContent = lName;
+            titleEl.title = lName;
           }
-          if (elBtnSeparate) elBtnSeparate.disabled = false;
+          if (trackEl) {
+            trackEl.textContent = lName;
+            trackEl.title = lName;
+          }
+          if (!isProcessing && elBtnSeparate) elBtnSeparate.disabled = false;
         } else {
           currentSelectedLayer = null;
-          if (elLayerName) elLayerName.textContent = 'No media layer selected';
-          if (elLayerPath) {
-            elLayerPath.textContent = res.error || 'Select audio/video layer in AE';
-            elLayerPath.title = '';
+          if (titleEl) {
+            titleEl.textContent = 'Clip · Audio Layer';
+            titleEl.title = (res && res.error) ? res.error : '';
+          }
+          if (trackEl) {
+            trackEl.textContent = 'No Selection';
+            trackEl.title = (res && res.error) ? res.error : '';
           }
         }
         if (typeof callback === 'function') callback(res);
@@ -601,12 +514,10 @@
     if (!engineInstalled) {
       checkEngineStatus(function (ready) {
         if (!ready) {
-          var confirmSetup = confirm(
-            'AI Audio Engine is not installed on your system.\n\n' +
-            'Would you like to install it automatically now (1-Click setup without opening CMD)?'
-          );
-          if (confirmSetup) {
-            run1ClickSetup();
+          if (window.KayceeEngineManager && typeof window.KayceeEngineManager.openSetupInSettings === 'function') {
+            window.KayceeEngineManager.openSetupInSettings('Audio AI');
+          } else {
+            alert('AI Audio Engine belum terpasang. Buka Settings (ikon gear) -> klik "Setup AI Engine".');
           }
           return;
         }
@@ -725,9 +636,9 @@
     var tip = '';
     var lower = (errorMsg || '').toLowerCase();
     if (lower.indexOf('modulenotfounderror') !== -1 || lower.indexOf('no module named') !== -1) {
-      tip = '\n\n💡 Solusi:\nPaket AI belum terpasang di Python Anda.\nKlik tombol "🚀 1-Click Engine Auto-Setup" di panel ini (atau buka bin/setup-engine.bat) untuk memasangnya secara otomatis.';
+      tip = '\n\n💡 Solusi:\nPaket AI belum terpasang di Python Anda.\nBuka Settings (ikon gear) -> klik "Setup AI Engine" untuk memasangnya otomatis.';
     } else if (lower.indexOf('ffmpeg') !== -1 || lower.indexOf('filenotfound') !== -1) {
-      tip = '\n\n💡 Solusi:\nFFmpeg tidak ditemukan.\nKlik tombol "🚀 1-Click Engine Auto-Setup" di panel ini untuk mengonfigurasinya otomatis.';
+      tip = '\n\n💡 Solusi:\nFFmpeg tidak ditemukan.\nBuka Settings (ikon gear) -> klik "Setup AI Engine" untuk mengonfigurasinya otomatis.';
     }
 
     alert('Audio separation failed:\n' + errorMsg + tip);
@@ -748,8 +659,7 @@
   window.KayceeAudioSeparator = {
     init: initAudioSeparator,
     detect: detectActiveLayer,
-    checkEngine: checkEngineStatus,
-    autoSetup: run1ClickSetup
+    checkEngine: checkEngineStatus
   };
 
 })(window);

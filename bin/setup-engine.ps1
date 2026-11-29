@@ -70,11 +70,37 @@ $env:Path = "$pyDir;$scriptsDir;" + $env:Path
 # ----------------------------------------------------
 # STEP 2: Install AI Packages & FFmpeg helper
 # ----------------------------------------------------
-Write-Host "`n[2/4] Installing AI packages (audio-separator, rembg, onnxruntime, static-ffmpeg)..."
-Write-Host "This process may take 1-3 minutes depending on your internet connection..."
+Write-Host "`n[2/4] Installing AI packages (audio-separator, rembg, faster-whisper, static-ffmpeg)..."
+Write-Host "This process may take 1-5 minutes depending on your internet connection..."
 
 & $pythonExe -m pip install --upgrade pip --quiet
-& $pythonExe -m pip install "audio-separator" "rembg" "onnxruntime" "static-ffmpeg"
+
+$nvidiaGpu = $null
+try {
+    $nvidiaSmi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+    if ($nvidiaSmi) {
+        $gpuOut = & nvidia-smi --query-gpu=name --format=csv,noheader 2>$null
+        if ($LASTEXITCODE -eq 0 -and $gpuOut) {
+            $nvidiaGpu = ($gpuOut | Select-Object -First 1).Trim()
+        }
+    }
+} catch {}
+
+if ($nvidiaGpu) {
+    Write-Host "NVIDIA GPU detected ($nvidiaGpu) - configuring GPU + CPU hybrid acceleration..." -ForegroundColor Green
+    & $pythonExe -m pip install "audio-separator" "rembg" "faster-whisper" "static-ffmpeg"
+    & $pythonExe -m pip uninstall -y onnxruntime 2>$null | Out-Null
+    & $pythonExe -m pip install "onnxruntime-gpu[cuda,cudnn]" "nvidia-cublas-cu12"
+    Write-Host "Installing PyTorch with CUDA support..." -ForegroundColor Cyan
+    & $pythonExe -m pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu130
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "CUDA 13.0 PyTorch index failed, retrying with CUDA 12.8..." -ForegroundColor Yellow
+        & $pythonExe -m pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu128
+    }
+} else {
+    Write-Host "No NVIDIA GPU detected - installing standard CPU packages..." -ForegroundColor Yellow
+    & $pythonExe -m pip install "audio-separator" "rembg" "faster-whisper" "onnxruntime" "static-ffmpeg"
+}
 
 # ----------------------------------------------------
 # STEP 3: Setup Standalone FFmpeg (Plug & Play)
@@ -116,6 +142,13 @@ try {
     & $pythonExe -c "import rembg; rembg.new_session('isnet-general-use')"
 } catch {
     Write-Host "Bg Remover model pre-download warning: will download on first run."
+}
+
+try {
+    Write-Host "Pre-downloading Auto Caption model (Whisper Small Fast)..."
+    & $pythonExe -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
+} catch {
+    Write-Host "Auto Caption model pre-download warning: will download on first run."
 }
 
 Write-Host "`nVerifying engine..."

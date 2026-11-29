@@ -15,7 +15,7 @@
   var os = nodeRequire ? nodeRequire('os') : null;
 
   var currentSelectedLayer = null;
-  var selectedModel = 'isnet'; // 'isnet' (Detail Quality) or 'birefnet' (Ultra Quality)
+  var selectedModel = 'isnet'; // 'isnet' (Fast Quality) or 'birefnet' (Studio Quality)
   var isProcessing = false;
 
   // DOM elements
@@ -124,17 +124,38 @@
   /**
    * Ask ExtendScript for selected image layer
    */
-  function detectActiveLayer(callback) {
+  function detectActiveLayer(callback, previewOnly) {
+    if (isProcessing && typeof callback !== 'function') return;
     if (typeof window.runJSX !== 'function') return;
 
-    window.runJSX('kaycee_getSelectedImageLayer()', function (rawResult) {
+    var expr = previewOnly ? 'kaycee_getSelectedImageLayer(true)' : 'kaycee_getSelectedImageLayer(false)';
+    window.runJSX(expr, function (rawResult) {
       try {
         var res = JSON.parse(rawResult);
-        if (res.ok) {
+        var titleEl = document.getElementById('bg-layer-title');
+        var clipEl  = document.getElementById('bg-source-clip');
+        if (res && res.ok) {
+          var lName = res.name || res.layerName || 'Cutout Layer';
           currentSelectedLayer = res;
-          if (elBtnRemove) elBtnRemove.disabled = false;
+          if (titleEl) {
+            titleEl.textContent = lName;
+            titleEl.title = lName;
+          }
+          if (clipEl) {
+            clipEl.textContent = lName;
+            clipEl.title = lName;
+          }
+          if (!isProcessing && elBtnRemove) elBtnRemove.disabled = false;
         } else {
           currentSelectedLayer = null;
+          if (titleEl) {
+            titleEl.textContent = 'Image · Cutout Layer';
+            titleEl.title = (res && res.error) ? res.error : '';
+          }
+          if (clipEl) {
+            clipEl.textContent = 'No Selection';
+            clipEl.title = (res && res.error) ? res.error : '';
+          }
         }
         if (typeof callback === 'function') callback(res);
       } catch (err) {
@@ -189,7 +210,7 @@
         if (elBtnText) elBtnText.textContent = 'Removing Background...';
       }
 
-      var qualityLabel = (selectedModel === 'isnet') ? 'Detail Quality' : 'Ultra Quality';
+      var qualityLabel = (selectedModel === 'isnet') ? 'Fast Quality' : 'Studio Quality';
 
       currentProgressVal = 0;
       updateProgress(10, 'Initializing...');
@@ -298,7 +319,12 @@
     var tip = '';
     var lower = (errorMsg || '').toLowerCase();
     if (lower.indexOf('modulenotfounderror') !== -1 || lower.indexOf('no module named') !== -1) {
-      tip = '\n\n💡 Solusi:\nLibrary AI belum terpasang.\nJalankan setup engine melalui tombol di tab Audio AI atau buka bin/setup-engine.bat.';
+      resetProcessingState();
+      if (window.KayceeEngineManager && typeof window.KayceeEngineManager.openSetupInSettings === 'function') {
+        window.KayceeEngineManager.openSetupInSettings('Bg Remover', 'library AI belum terpasang');
+        return;
+      }
+      tip = '\n\n💡 Solusi:\nLibrary AI belum terpasang.\nBuka Settings (ikon gear) -> klik "Setup AI Engine" (atau jalankan bin/setup-engine.bat).';
     }
 
     alert('Image background removal failed:\n' + errorMsg + tip);

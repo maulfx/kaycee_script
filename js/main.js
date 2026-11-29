@@ -170,6 +170,14 @@ onBtn('btn-precomp', function (e) {
   runJSX('kaycee_preComp(' + shift + ', ' + JSON.stringify(prefix) + ')', parseResult);
 });
 
+onBtn('btn-decomp', function (e) {
+  runJSX('kaycee_deComp(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
+});
+
+onBtn('btn-invert', function (e) {
+  runJSX('kaycee_invertLayer(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
+});
+
 onBtn('btn-mt', function (e) {
   runJSX('kaycee_motionTile(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
 });
@@ -309,6 +317,7 @@ var mascotState = {
 function openSettings() {
   if (settingsPanel) settingsPanel.classList.add('open');
   updateCacheStats();
+  if (window.KayceeEngineManager) window.KayceeEngineManager.checkStatus();
 }
 
 function closeSettings() {
@@ -719,14 +728,14 @@ function updateMascotUI() {
     ? (mascotState.wrapMode === 'tight' ? 'Tight ✓' : 'Behind ✓')
     : 'Off';
 
-  ['quick-wrap-label', 'audio-wrap-label', 'bg-wrap-label'].forEach(function (id) {
+  ['quick-wrap-label', 'audio-wrap-label', 'bg-wrap-label', 'cap-wrap-label'].forEach(function (id) {
     var el = btn(id);
     if (el) el.textContent = badgeText;
   });
 
   var baseName = (mascotState.name || DEFAULT_MASCOT_NAME).replace(/\.[^.]+$/, '');
   var capText = mascotState.enabled ? (baseName + ' · Active') : 'Hidden';
-  ['quick-mascot-name', 'audio-mascot-name', 'bg-mascot-name'].forEach(function (id) {
+  ['quick-mascot-name', 'audio-mascot-name', 'bg-mascot-name', 'cap-mascot-name'].forEach(function (id) {
     var el = btn(id);
     if (el) el.textContent = capText;
   });
@@ -1449,10 +1458,33 @@ onBtn('btn-restore-fps-defaults', function () {
 
 // ── Top Navbar & Tab Switching + Engine Mirrors ──────────────
 var TAB_SUBTITLES = {
-  'tab-tools': 'ケイシー · AE Toolkit',
-  'tab-audio': 'ケイシー · Audio AI',
-  'tab-bg':    'ケイシー · Bg Remover'
+  'tab-tools':   'ケイシー · AE Toolkit',
+  'tab-audio':   'ケイシー · Audio AI',
+  'tab-bg':      'ケイシー · Bg Remover',
+  'tab-caption': 'ケイシー · Auto Caption'
 };
+
+var lastAiLayerSyncAt = 0;
+
+function syncActiveAiTabLayer(force) {
+  var now = Date.now();
+  if (!force && (now - lastAiLayerSyncAt) < 450) return;
+  lastAiLayerSyncAt = now;
+
+  if (settingsPanel && settingsPanel.classList.contains('open')) return;
+
+  var activeTab = document.querySelector('.tab-content.active');
+  if (!activeTab) return;
+  var tabId = activeTab.id;
+
+  if (tabId === 'tab-audio' && window.KayceeAudioSeparator) {
+    window.KayceeAudioSeparator.detect(null, true);
+  } else if (tabId === 'tab-bg' && window.KayceeBgRemover) {
+    window.KayceeBgRemover.detect(null, true);
+  } else if (tabId === 'tab-caption' && window.KayceeAutoCaption) {
+    window.KayceeAutoCaption.detect(null, true);
+  }
+}
 
 function initNavTabs() {
   var navBtns = document.querySelectorAll('.nav-btn');
@@ -1475,29 +1507,18 @@ function initNavTabs() {
         sub.textContent = TAB_SUBTITLES[targetTabId];
       }
 
-      if (targetTabId === 'tab-audio' && window.KayceeAudioSeparator) {
-        window.KayceeAudioSeparator.detect(function (res) {
-          var titleEl = btn('audio-layer-title');
-          var trackEl = btn('audio-queue-track');
-          if (res && res.ok && res.layerName) {
-            if (titleEl) titleEl.textContent = res.layerName;
-            if (trackEl) trackEl.textContent = res.layerName;
-          }
-        });
-      }
-
-      if (targetTabId === 'tab-bg' && window.KayceeBgRemover) {
-        window.KayceeBgRemover.detect(function (res) {
-          var titleEl = btn('bg-layer-title');
-          var clipEl  = btn('bg-source-clip');
-          if (res && res.ok && res.layerName) {
-            if (titleEl) titleEl.textContent = res.layerName;
-            if (clipEl)  clipEl.textContent  = res.layerName;
-          }
-        });
-      }
+      syncActiveAiTabLayer(true);
     });
   });
+
+  window.addEventListener('focus', function () { syncActiveAiTabLayer(true); });
+  var mainShell = btn('main-panel');
+  if (mainShell) {
+    mainShell.addEventListener('mouseenter', function () { syncActiveAiTabLayer(false); });
+  }
+  setInterval(function () {
+    if (!document.hidden) syncActiveAiTabLayer(false);
+  }, 1500);
 }
 
 function initAiCardMirrors() {
@@ -1517,7 +1538,7 @@ function initAiCardMirrors() {
     var b = btn('bg-active-engine-badge');
     var s = btn('bg-active-engine-sub');
     var r = btn('bg-right-res');
-    if (b) b.textContent = 'Detail Quality ✓';
+    if (b) b.textContent = 'Fast Quality ✓';
     if (s) s.textContent = 'Balanced · Clean Hair Edges';
     if (r) r.textContent = '1024 px';
   });
@@ -1525,9 +1546,17 @@ function initAiCardMirrors() {
     var b = btn('bg-active-engine-badge');
     var s = btn('bg-active-engine-sub');
     var r = btn('bg-right-res');
-    if (b) b.textContent = 'Ultra Quality ✓';
-    if (s) s.textContent = 'Ultra Cutout · Studio Edge';
+    if (b) b.textContent = 'Studio Quality ✓';
+    if (s) s.textContent = 'Studio Cutout · Clean Edge';
     if (r) r.textContent = '1024 px SOTA';
+  });
+  onBtn('cap-model-card-fast', function () {
+    var b = btn('cap-active-engine-badge');
+    if (b) b.textContent = 'Fast Quality ✓';
+  });
+  onBtn('cap-model-card-ultra', function () {
+    var b = btn('cap-active-engine-badge');
+    if (b) b.textContent = 'Studio Quality ✓';
   });
 
   // Mirror status percent texts dynamically without polling
@@ -1545,6 +1574,13 @@ function initAiCardMirrors() {
       new MutationObserver(function () {
         bS.textContent = bPct.textContent;
       }).observe(bPct, { childList: true, characterData: true, subtree: true });
+    }
+    var cPct = btn('cap-status-percent');
+    var cS   = btn('cap-source-status');
+    if (cPct && cS) {
+      new MutationObserver(function () {
+        cS.textContent = cPct.textContent;
+      }).observe(cPct, { childList: true, characterData: true, subtree: true });
     }
   }
 }
@@ -1578,6 +1614,7 @@ function updateCacheStats() {
   if (!os || !fs || !path) return;
   var tmp = os.tmpdir();
   var cutoutsSize = getDirectorySize(path.join(tmp, 'kaycee_cutouts'));
+  var captionsSize = getDirectorySize(path.join(tmp, 'kaycee_captions'));
   var stemsSize = 0;
   try {
     var items = fs.readdirSync(tmp);
@@ -1590,12 +1627,15 @@ function updateCacheStats() {
 
   var cStr = formatBytesReadable(cutoutsSize);
   var sStr = formatBytesReadable(stemsSize);
+  var kStr = formatBytesReadable(captionsSize);
 
   if (btn('cache-size-cutouts'))    btn('cache-size-cutouts').textContent    = cStr;
   if (btn('cache-size-stems'))      btn('cache-size-stems').textContent      = sStr;
+  if (btn('cache-size-captions'))   btn('cache-size-captions').textContent   = kStr;
   if (btn('cache-compact-summary')) btn('cache-compact-summary').textContent = cStr + ' · ' + sStr;
   if (btn('audio-right-cache'))     btn('audio-right-cache').textContent     = sStr;
   if (btn('bg-right-cache'))        btn('bg-right-cache').textContent        = cStr;
+  if (btn('cap-right-cache'))       btn('cap-right-cache').textContent       = kStr;
 }
 
 function deleteFolderRecursive(folderPath) {
@@ -1618,6 +1658,14 @@ function clearTempCache() {
     try {
       fs.readdirSync(cutoutsDir).forEach(function (f) {
         try { fs.unlinkSync(path.join(cutoutsDir, f)); count++; } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  var captionsDir = path.join(tmp, 'kaycee_captions');
+  if (fs.existsSync(captionsDir)) {
+    try {
+      fs.readdirSync(captionsDir).forEach(function (f) {
+        try { fs.unlinkSync(path.join(captionsDir, f)); count++; } catch (e) {}
       });
     } catch (e) {}
   }
@@ -1670,6 +1718,15 @@ function autoCleanOldCache() {
         } catch (e) {}
       });
     }
+    var captionsDir = path.join(tmp, 'kaycee_captions');
+    if (fs.existsSync(captionsDir)) {
+      fs.readdirSync(captionsDir).forEach(function (f) {
+        var cPath = path.join(captionsDir, f);
+        try {
+          if (now - fs.statSync(cPath).mtimeMs > maxAgeMs) fs.unlinkSync(cPath);
+        } catch (e) {}
+      });
+    }
   } catch (e) {}
 }
 
@@ -1703,5 +1760,7 @@ initAiCardMirrors();
 autoCleanOldCache();
 updateCacheStats();
 
+if (window.KayceeEngineManager)  window.KayceeEngineManager.init();
 if (window.KayceeAudioSeparator) window.KayceeAudioSeparator.init();
 if (window.KayceeBgRemover)      window.KayceeBgRemover.init();
+if (window.KayceeAutoCaption)    window.KayceeAutoCaption.init();
