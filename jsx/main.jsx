@@ -897,6 +897,25 @@ function kaycee_getCompSize() {
     }
 }
 
+// ── Get Active Composition Info (Size + FPS) ──────────────────
+function kaycee_getActiveCompInfo() {
+    try {
+        if (!app || !app.project) return JSON.stringify({ ok: true, hasComp: false });
+        var comp = kaycee_getComp();
+        if (!comp) return JSON.stringify({ ok: true, hasComp: false });
+        return JSON.stringify({
+            ok: true,
+            hasComp: true,
+            name: comp.name,
+            width: comp.width,
+            height: comp.height,
+            frameRate: comp.frameRate
+        });
+    } catch (e) {
+        return _err("Get Active Comp Info failed: " + e.toString());
+    }
+}
+
 // ── Get native size of selected layers ───────────────────────
 // Returns the source dimensions of all selected layers (unique sizes),
 // dan FPS (frameRate) untuk komponen yang bisa dibaca.

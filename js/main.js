@@ -1125,7 +1125,7 @@ var DEFAULT_COMP_PRESETS = [
   { id: 'p_4_5',  name: '4:5',  width: 1080, height: 1350 }
 ];
 var compPresets = [];
-var activeSizeId = 'p_16_9';
+var activeSizeId = null;
 
 function loadCompPresets() {
   compPresets = [];
@@ -1185,7 +1185,10 @@ function renderCompPresetButtons() {
       renderCompPresetButtons();
       var statSize = btn('comp-status-size');
       if (statSize) statSize.textContent = p.width + '×' + p.height;
-      runJSX('kaycee_setCompSize(' + p.width + ',' + p.height + ')', parseResult);
+      runJSX('kaycee_setCompSize(' + p.width + ',' + p.height + ')', function (res) {
+        parseResult(res);
+        syncActiveCompStatus(true);
+      });
     });
 
     b.addEventListener('contextmenu', function (e) {
@@ -1264,19 +1267,20 @@ onBtn('btn-inline-add-preset', function () {
 
   var p = { id: 'p_' + Date.now(), name: name, width: w, height: h };
   compPresets.push(p);
-  activeSizeId = p.id;
   saveCompPresets();
   if (nameInput) nameInput.value = '';
   if (wInput) wInput.value = '';
   if (hInput) hInput.value = '';
   renderCompPresetButtons();
+  syncActiveCompStatus(true);
 });
 
 onBtn('btn-restore-comp-defaults', function () {
   compPresets = JSON.parse(JSON.stringify(DEFAULT_COMP_PRESETS));
-  activeSizeId = 'p_16_9';
+  activeSizeId = null;
   saveCompPresets();
   renderCompPresetButtons();
+  syncActiveCompStatus(true);
 });
 
 ['inline-preset-name', 'inline-preset-width', 'inline-preset-height'].forEach(function (id) {
@@ -1296,7 +1300,7 @@ var DEFAULT_FPS_PRESETS = [
   { id: 'f_60', fps: 60, name: '60' }
 ];
 var fpsPresets = [];
-var activeFpsId = 'f_24';
+var activeFpsId = null;
 
 function loadFpsPresets() {
   fpsPresets = [];
@@ -1357,7 +1361,10 @@ function renderCompFpsButtons() {
       renderCompFpsButtons();
       var statFps = btn('comp-status-fps');
       if (statFps) statFps.textContent = p.fps + ' fps';
-      runJSX('kaycee_setCompFps(' + p.fps + ')', parseResult);
+      runJSX('kaycee_setCompFps(' + p.fps + ')', function (res) {
+        parseResult(res);
+        syncActiveCompStatus(true);
+      });
     });
 
     b.addEventListener('contextmenu', function (e) {
@@ -1433,18 +1440,19 @@ onBtn('btn-inline-add-fps', function () {
 
   var f = { id: 'f_' + Date.now(), name: name, fps: val };
   fpsPresets.push(f);
-  activeFpsId = f.id;
   saveFpsPresets();
   if (nameInput) nameInput.value = '';
   if (valInput) valInput.value = '';
   renderCompFpsButtons();
+  syncActiveCompStatus(true);
 });
 
 onBtn('btn-restore-fps-defaults', function () {
   fpsPresets = JSON.parse(JSON.stringify(DEFAULT_FPS_PRESETS));
-  activeFpsId = 'f_24';
+  activeFpsId = null;
   saveFpsPresets();
   renderCompFpsButtons();
+  syncActiveCompStatus(true);
 });
 
 ['inline-fps-name', 'inline-fps-value'].forEach(function (id) {
@@ -1465,6 +1473,77 @@ var TAB_SUBTITLES = {
 };
 
 var lastAiLayerSyncAt = 0;
+var lastCompSyncAt = 0;
+var isSyncingActiveComp = false;
+var lastCompSyncStartAt = 0;
+
+function syncActiveCompStatus(force) {
+  if (!window.__adobe_cep__) return;
+  var now = Date.now();
+  if (!force && (now - lastCompSyncAt) < 450) return;
+  if (isSyncingActiveComp && (now - lastCompSyncStartAt) < 5000) return;
+
+  isSyncingActiveComp = true;
+  lastCompSyncStartAt = now;
+  lastCompSyncAt = now;
+
+  runJSX('kaycee_getActiveCompInfo()', function (res) {
+    isSyncingActiveComp = false;
+    var obj = null;
+    try { obj = JSON.parse(res); } catch (e) { return; }
+    if (!obj || !obj.ok) return;
+
+    var statSize = btn('comp-status-size');
+    var statFps  = btn('comp-status-fps');
+
+    if (!obj.hasComp) {
+      if (statSize && statSize.textContent !== '—') statSize.textContent = '—';
+      if (statFps && statFps.textContent !== '—') statFps.textContent = '—';
+      if (activeSizeId !== null) {
+        activeSizeId = null;
+        renderCompPresetButtons();
+      }
+      if (activeFpsId !== null) {
+        activeFpsId = null;
+        renderCompFpsButtons();
+      }
+      return;
+    }
+
+    var w = parseInt(obj.width, 10);
+    var h = parseInt(obj.height, 10);
+    var fpsVal = Math.round(parseFloat(obj.frameRate) * 1000) / 1000;
+    var sizeText = (!isNaN(w) && !isNaN(h)) ? (w + '×' + h) : '—';
+    var fpsText  = !isNaN(fpsVal) ? (fpsVal + ' fps') : '—';
+
+    if (statSize && statSize.textContent !== sizeText) statSize.textContent = sizeText;
+    if (statFps && statFps.textContent !== fpsText) statFps.textContent = fpsText;
+
+    var matchedSizeId = null;
+    for (var i = 0; i < compPresets.length; i++) {
+      if (compPresets[i].width === w && compPresets[i].height === h) {
+        matchedSizeId = compPresets[i].id;
+        break;
+      }
+    }
+    if (matchedSizeId !== activeSizeId) {
+      activeSizeId = matchedSizeId;
+      renderCompPresetButtons();
+    }
+
+    var matchedFpsId = null;
+    for (var j = 0; j < fpsPresets.length; j++) {
+      if (!isNaN(fpsVal) && Math.abs(fpsPresets[j].fps - fpsVal) < 0.01) {
+        matchedFpsId = fpsPresets[j].id;
+        break;
+      }
+    }
+    if (matchedFpsId !== activeFpsId) {
+      activeFpsId = matchedFpsId;
+      renderCompFpsButtons();
+    }
+  });
+}
 
 function syncActiveAiTabLayer(force) {
   var now = Date.now();
@@ -1477,7 +1556,9 @@ function syncActiveAiTabLayer(force) {
   if (!activeTab) return;
   var tabId = activeTab.id;
 
-  if (tabId === 'tab-audio' && window.KayceeAudioSeparator) {
+  if (tabId === 'tab-tools') {
+    syncActiveCompStatus(force);
+  } else if (tabId === 'tab-audio' && window.KayceeAudioSeparator) {
     window.KayceeAudioSeparator.detect(null, true);
   } else if (tabId === 'tab-bg' && window.KayceeBgRemover) {
     window.KayceeBgRemover.detect(null, true);
@@ -1759,6 +1840,8 @@ initNavTabs();
 initAiCardMirrors();
 autoCleanOldCache();
 updateCacheStats();
+syncActiveCompStatus(true);
+setTimeout(function () { syncActiveCompStatus(true); }, 600);
 
 if (window.KayceeEngineManager)  window.KayceeEngineManager.init();
 if (window.KayceeAudioSeparator) window.KayceeAudioSeparator.init();
