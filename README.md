@@ -1,264 +1,164 @@
-# Kaycee CEP Panel for Adobe After Effects ✨
+# Kaycee Kit (Kaycee CEP)
 
-[![After Effects](https://img.shields.io/badge/Adobe%20After%20Effects-2020%20--%202024%2B-9999FF?style=flat&logo=adobeaftereffects&logoColor=white)](https://www.adobe.com/products/aftereffects.html)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-00F0FF?style=flat)](#)
-[![Interface](https://img.shields.io/badge/UI-Modern%20Glassmorphism-a855f7?style=flat)](#)
-[![AI Audio](https://img.shields.io/badge/AI%20Audio-MDX--Net%20%7C%20BS--RoFormer-ff007f?style=flat)](#)
+[![After Effects](https://img.shields.io/badge/Adobe%20After%20Effects-2020%20--%202025%2B-9999FF?style=flat&logo=adobeaftereffects&logoColor=white)](https://www.adobe.com/products/aftereffects.html)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20macOS-00F0FF?style=flat)](#)
+[![Release](https://img.shields.io/badge/Release-v1.2-7b8fff?style=flat)](https://github.com/maulfx/kaycee_script/releases)
+[![Hub](https://img.shields.io/badge/Kaycee%20Studio-Download%20Hub-60a5fa?style=flat)](https://kaycee-studio.kaycee-studio.workers.dev)
 
-**Kaycee CEP** adalah extension panel serbaguna dan modern untuk Adobe After Effects yang dirancang untuk mempercepat alur kerja (*workflow*) editing & motion graphics. Dilengkapi dengan antarmuka **Glassmorphism**, kustomisasi tema dinamis, video/image background, **Top Navbar navigasi tab**, **AI Audio Separation (Vocal/Music)** bertenaga AI lokal, serta tombol cepat 1-klik untuk pengaturan komposisi dan layer.
+**Kaycee Kit** adalah extension panel *all-in-one* untuk **Adobe After Effects** yang menggabungkan shortcut cepat komposisi & layer dengan tiga mesin **AI lokal (RTX CUDA / CPU fallback)**: **Audio AI**, **Bg Remover**, dan **Auto Caption**, dalam antarmuka *Frosted Glass* yang mendukung tema dan tata letak adaptif di sekitar karakter maskot.
 
----
-
-## 🚀 Fitur Utama
-
-### 🧭 Top Navigation Bar (Segmented Tabs)
-Panel dilengkapi dengan navigasi tab atas yang rapi dan terorganisir:
-* **✨ Tools (Main Tools)**: Berisi semua alat inti komposisi, manajemen resolusi (Comp Size), frame rate (Comp FPS), dan pengaturan layer.
-* **🎵 Audio AI (Vocal & Music Separation)**: Tab khusus bertenaga AI untuk memisahkan vokal dan musik instrumental secara lokal dari layer audio/video apa pun di timeline After Effects!
-* **✂️ Bg Remover (AI Image Cutout)**: Tab bertenaga AI lokal untuk menghapus latar belakang gambar/foto (PNG, JPG, PSD, WebP) dengan kualitas sekelas PhotoRoom dan otomatis meletakkannya di timeline!
+🌐 **Download & Info Rilis:** [kaycee-studio.kaycee-studio.workers.dev](https://kaycee-studio.kaycee-studio.workers.dev) · [GitHub Releases (`maulfx/kaycee_script`)](https://github.com/maulfx/kaycee_script/releases)
 
 ---
 
-### 1. 🎵 AI Audio Separator (Vocal & Music Isolation)
-Pisahkan suara vokal dan musik langsung dari layer timeline After Effects hanya dengan 1 klik tanpa perlu membuka software pihak ketiga (seperti Audacity, FL Studio, atau website pihak ketiga):
+## Fitur Utama
 
-* **🚀 1-Click Engine Auto-Setup (Zero CMD / Zero Manual PATH)**:
-  * Pengguna tidak perlu membuka CMD, tidak perlu install Python manual, dan tidak perlu repot menyetel Environment Variables (PATH).
-  * Cukup klik tombol **`🚀 1-Click Engine Auto-Setup`** di dalam panel (atau klik ganda `bin/setup-engine.bat`). Installer otomatis memasang Python 3.11, paket AI, dan menyiapkan model pemisah.
-* **📦 Bundled Portable FFmpeg (`bin/ffmpeg.exe`)**:
-  * Panel sudah menyertakan binary portable FFmpeg bawaan di dalam folder extension (`bin/ffmpeg.exe`).
-  * 100% *plug-and-play* di komputer mana pun tanpa khawatir error *"FFmpeg not found"* atau *exit code 1*.
-* **⚡ 2 Pilihan Kualitas AI**:
-  * **⚡ Fast Quality (`UVR-MDX-NET-Voc_FT.onnx`)**:
-    * Menggunakan model MDX-Net ONNX ringan (~60 MB).
-    * Proses render sangat cepat, hemat RAM/VRAM, ideal untuk *draft editing*, pemotongan ritme video, atau komputer dengan spesifikasi standar.
-  * **👑 Studio Quality (`BS-RoFormer`)**:
-    * Menggunakan model AI State-of-the-Art **BS-RoFormer** (*Transformer Architecture* - SDR 12.9755 dB).
-    * Kualitas standar studio profesional: pemisahan vokal sangat jernih dan trek instrumen **100% bersih tanpa kebocoran vokal (*zero vocal bleed*)**.
-* **🎬 Integrasi Otomatis ke Timeline After Effects**:
-  * Otomatis mengimpor hasil pemisahan ke project AE dan menyusunnya di atas layer sumber dengan sinkronisasi waktu (*in-point*, *out-point*, dan *start-time*) yang presisi.
-  * Nama layer dibuat otomatis dan rapi:
-    * `Music Fast Quality` / `Music Studio Quality`
-    * `Vocal Fast Quality` / `Vocal Studio Quality`
-  * Opsi checkbox untuk otomatis mematikan suara (*mute*) pada layer sumber asli.
-* **💡 Tips Memutar Stem di AE**:
-  * Karena kedua layer (`Music` dan `Vocal`) dimasukkan ke timeline, keduanya dalam keadaan aktif. Jika ingin mendengarkan instrumental saja, matikan ikon speaker (**Mute**) pada layer `Vocal`, atau klik ikon **Solo** pada layer `Music`.
+### 1. Tools (Composition, Presets & Layer Toolkit)
 
----
-
-### 2. ✂️ AI Image Background Remover (PhotoRoom-Grade Cutout)
-Hapus background foto atau gambar secara instan langsung dari layer After Effects tanpa perlu buka browser atau upload foto ke website pihak ketiga:
-
-* **⚡ 2 Pilihan Kualitas AI**:
-  * **⚡ Fast Quality (`u2netp`)**:
-    * Model ultra-ringan (~4.5 MB).
-    * Proses selesai dalam **1 – 2 detik saja!** Sangat pas untuk *rough cut*, *drafting*, dan aset grafis cepat.
-  * **👑 Studio Quality (`BiRefNet` - PhotoRoom Grade)**:
-    * Menggunakan arsitektur AI *Dichotomous Image Segmentation* (**BiRefNet**) terbaru 2024–2025.
-    * Kualitas potongan sekelas PhotoRoom: sangat presisi pada **helai rambut tipis, bulu halus, tepi transparan, dan detail objek kompleks**.
-* **🎯 100% Pixel-Perfect Timeline Integration**:
-  * Layer transparan baru otomatis memiliki **Posisi, Skala (Scale), Rotasi, Anchor Point, dan In/Out Point** yang sama persis dengan foto aslinya.
-  * Opsi checkbox untuk otomatis menyembunyikan (*Hide / Eye off*) layer foto asli di timeline.
-* **🔒 100% Offline & Private**:
-  * Semua proses AI berjalan langsung di memori komputer Anda. Tidak ada kuota, tidak ada biaya API, dan data project rahasia Anda tidak pernah dikirim ke internet.
-
----
-
-### 2. 📐 Composition Quick Tools
+#### Composition
 * **Pre-Comp**:
-  * **Klik Biasa**: Melakukan Pre-Compose pada setiap layer terpilih secara terpisah (satu per satu) dengan penyesuaian durasi dan timing otomatis.
-  * **Shift + Klik**: Menggabungkan seluruh layer terpilih ke dalam satu Pre-Comp bersamaan.
-* **M / T (Motion / Twixtor)**:
-  * **Klik Biasa**: Menambahkan efek **Twixtor Pro** ke layer terpilih.
-  * **Shift + Klik**: Menambahkan efek **Motion Tile** dengan pengaturan *Mirror Edges* otomatis.
-* **Trim Remap**:
-  * Memotong out-point layer terpilih tepat di keyframe Time Remap terakhir secara otomatis.
+  * **Klik Biasa**: Pre-Compose setiap layer terpilih secara terpisah dengan penyesuaian durasi & timing otomatis.
+  * **Shift + Klik**: Gabungkan semua layer terpilih ke dalam satu Pre-Comp.
+  * **Ctrl + Klik / Klik Kanan**: Buka modal *Pre-Comp Name* untuk menentukan prefix penamaan kustom (`nama 1`, `nama 2`, ...).
+* **Decomp**: Ekstrak isi layer Pre-Comp kembali ke timeline utama sambil mempertahankan timing, parent, dan helper Null bila Pre-Comp memiliki transformasi. (`Shift + Klik` untuk mempertahankan layer Pre-Comp asli).
+* **Invert**: Flip Horizontal (`Scale X × -1`) | `Shift + Klik`: Flip Vertical (`Scale Y × -1`).
+* **M / T**: Klik biasa menambahkan efek **Twixtor Pro** | `Shift + Klik` menambahkan **Motion Tile** (Output `200 × 200`, *Mirror Edges* aktif).
+* **Trim Remap**: Memotong *out-point* layer terpilih tepat di keyframe *Time Remap* terakhir.
+
+#### Comp FPS & Comp Size (Multi-Comp & Auto Sync)
+* Mengubah resolusi dan frame rate **Active Comp** (atau seluruh **Pre-Comp terpilih** jika layer Pre-Comp dipilih di timeline) hanya dalam 1 klik:
+  * **Comp FPS default**: `24 fps`, `25 fps`, `30 fps`, `60 fps`.
+  * **Comp Size default**: `16:9` (`1920×1080`), `9:16` (`1080×1920`), `1:1` (`1080×1080`), `4:5` (`1080×1350`).
+* **Preset Kustom (`+`)**: Tambah ukuran/FPS kustom, baca langsung nilai comp aktif lewat tombol **`Active`**, hapus preset dengan **Klik Kanan** atau tanda **`✕`**, dan reset via **`Defaults`**.
+* **Active Comp Status**: Panel otomatis membaca & menyinkronkan **Size**, **Rate**, dan **Anchor** komposisi yang sedang dibuka di After Effects beserta highlight preset yang cocok.
+
+#### Layers, Opacity & Anchor Point
+* **NULL / ADJ**: Tambah Null Object (+ auto-parent layer terpilih) | `Shift + Klik`: Adjustment Layer sesuai span layer terpilih.
+* **SLD / CMRA**: Tambah Solid Layer | `Shift + Klik`: Camera 3D.
+* **Fit to Comp**: Sesuaikan lebar layer ke lebar comp (jaga aspek rasio) | `Shift + Klik`: sesuaikan ke tinggi comp.
+* **Layer Opacity**: Slider `0–100%`, input angka dengan dukungan *mouse wheel scroll*, preset chip (`25%`, `50%`, `75%`, `100%`), dan tombol **Apply Opacity**.
+* **Anchor Point D-Pad 9-Arah** (`↖ ↑ ↗ ← ◎ → ↙ ↓ ↘`): Pindahkan anchor point & alignment layer ke 9 titik batas dalam 1 klik.
+* **Floating Dock**: Hapus layer (**Trash**), toggle lock (**Shield**), dan buka **Preferences (Gear)**.
 
 ---
 
-### 3. 🖥️ Comp Size (Ubah Resolusi Komposisi 1-Klik)
-Ubah rasio dan ukuran komposisi yang sedang aktif di After Effects secara instan tanpa perlu membuka Composition Settings (`Ctrl + K`).
-* **Preset Bawaan 1-Klik**:
-  * `16:9` (1920 × 1080 - YouTube / Widescreen)
-  * `9:16` (1080 × 1920 - Reels / TikTok / Shorts)
-  * `1:1` (1080 × 1080 - Instagram Post)
-  * `4:5` (1080 × 1350 - Portrait Feed)
-* **Tambah Preset Kustom (`+ Preset`)**:
-  * Masukkan nama & resolusi kustom (misal: 4K `3840×2160`, Ultrawide `2560×1080`).
-  * Tombol **"Get Active"**: Otomatis membaca resolusi dari komposisi yang sedang terbuka di AE.
-  * Hapus preset dengan klik tanda **✕** merah atau **Klik Kanan** pada tombol.
-  * Tombol **"Defaults"** untuk mengembalikan preset ke setelan pabrik.
+### 2. Audio AI (Vocal & Music Separation)
+Pisahkan vokal dan musik instrumental langsung dari layer audio/video di timeline After Effects secara lokal:
+* **⚡ Fast Quality (`UVR-MDX-NET-Voc_FT.onnx`)**: Model MDX-Net ringan dan cepat, hemat RAM/VRAM.
+* **👑 Studio Quality (`model_bs_roformer_ep_317_sdr_12.9755.ckpt`)**: Model BS-RoFormer kualitas studio untuk pemisahan vokal dan instrumen yang sangat bersih.
+* **Opsi Output & Timeline Sync**: Ekspor 48 kHz WAV (`vocals.wav` / `instr.wav`), toggle **Mute AE layer**, **✓ Import Vocal**, **✓ Import Music**, serta otomatis mengimpor hasil ke timeline tepat di atas layer sumber dengan *in/out point* tersinkron.
+* **GPU CUDA + CPU Auto-Retry**: Otomatis memakai GPU NVIDIA CUDA bila tersedia dan fallback ke CPU secara otomatis jika VRAM penuh atau tidak ada GPU NVIDIA.
 
 ---
 
-### 4. ⏱️ Comp FPS (Ubah Frame Rate Komposisi 1-Klik)
-Ganti frame rate (FPS) komposisi aktif secara instan dengan 1 kali klik.
-* **Preset Bawaan 1-Klik**:
-  * `24 fps` (Standar Sinematik / Film)
-  * `25 fps` (Standar PAL)
-  * `30 fps` (Standar NTSC / YouTube)
-  * `60 fps` (Smooth Gaming / Motion)
-* **Tambah Preset FPS Kustom (`+ FPS`)**:
-  * Tambahkan nilai FPS kustom (misal: `23.976`, `29.97`, `50`, `59.94`, `120`).
-  * Berikan label opsional (misal: *Film*, *PAL*, *SlowMo*).
-  * Tombol **"Get Active"**: Otomatis mendeteksi frame rate dari komposisi aktif AE.
-  * Hapus preset dengan tombol **✕** atau **Klik Kanan**.
+### 3. Bg Remover (AI Image Cutout)
+Hapus latar belakang layer gambar langsung di After Effects tanpa upload ke internet:
+* **⚡ Fast Quality (`isnet-general-use`)**: Model IS-Net DIS dengan detail halus pada helai rambut, bulu, dan tepian rumit.
+* **👑 Studio Quality (`birefnet-general`)**: Model SOTA BiRefNet untuk hasil cutout bersih pada objek, karakter, dan produk.
+* **Dukungan Resolusi Tinggi**: Pemrosesan gambar besar (termasuk > 4K / 8K+) dengan *smart-scaling alpha mask* agar tetap aman terhadap memori.
+* **Timeline Match**: Layer RGBA PNG transparan otomatis ditempatkan di atas layer asli dengan posisi, skala, rotasi, anchor point, dan timing yang sama (disertai opsi **Hide original**).
 
 ---
 
-### 5. 📑 Layer Management
-* **NULL / ADJ**:
-  * **Klik Biasa**: Membuat Null Object baru dan otomatis mem-parent semua layer yang sedang terpilih ke Null tersebut.
-  * **Shift + Klik**: Membuat Adjustment Layer dengan panjang span in-point & out-point yang sesuai dengan layer terpilih.
-* **SLD / CMRA**:
-  * **Klik Biasa**: Membuat Solid Layer putih (+ Tint effect) yang panjang durasinya mengikuti layer terpilih.
-  * **Shift + Klik**: Menambahkan Camera 3D baru dengan durasi yang pas.
-* **Fit to Comp**:
-  * **Klik Biasa**: Menyesuaikan lebar layer ke lebar komposisi (*Fit to Comp Width*, menjaga aspek rasio).
-  * **Shift + Klik**: Menyesuaikan tinggi layer ke tinggi komposisi (*Fit to Comp Height*).
-* **Opacity Quick Slider**:
-  * Masukkan nilai opacity (0 - 100%) dan klik **Opacity** untuk menerapkannya langsung ke seluruh layer terpilih.
+### 4. Caption (CapCut-Style AI Auto Caption)
+Transkripsi audio/video menjadi layer teks After Effects bergaya *word-by-word highlight* menggunakan `faster-whisper`:
+* **⚡ Fast Quality (`small`)** & **👑 Studio Quality (`large-v3-turbo`)**.
+* **Bahasa & Tata Letak**: `Auto Detect`, Indonesian (`id`), English (`en`), Japanese (`ja`), Korean (`ko`), Chinese (`zh`), Malay (`ms`); pilihan jumlah kata per baris (`1W`, `2–3W`, `4–5W`); dan toggle **`ALL CAPS`**.
+* **Editor Transkrip Interaktif**: Edit teks hasil transkripsi langsung di panel lalu klik **Apply Edited** untuk memperbarui caption di timeline tanpa perlu transkripsi ulang.
+* **Tipografi & Animasi AE**: Atur `Size` (px) dan `Pos Y%`, lalu extension membuat Text Layer polos dengan animasi **per-word opacity reveal** yang tetap mengikuti font & styling aktif pada panel *Character* After Effects.
 
 ---
 
-### 6. 🎯 D-Pad 9-Arah (Anchor Point & Alignment)
-Tombol D-Pad 9 arah interaktif (`↖`, `↑`, `↗`, `←`, `◎`, `→`, `↙`, `↓`, `↘`):
-* Menyelaraskan Anchor Point / posisi layer terpilih ke 9 titik batas:
-  * Pojok Kiri Atas, Tengah Atas, Pojok Kanan Atas
-  * Kiri Tengah, **Pusat Titik Tengah (Center ◎)**, Kanan Tengah
-  * Pojok Kiri Bawah, Tengah Bawah, Pojok Kanan Bawah
+### 5. Preferences, AI Engine Manager & Kustomisasi Visual (`⚙`)
+* **Background Media**: Pasang gambar kustom (`PNG`, `JPG`, `WebP`) atau video looping (`MP4`, `WebM`) dengan default `Anime_Sky.png` (tersimpan di `IndexedDB`).
+* **Anime Character & Tight Wrap**: Upload karakter PNG transparan (default `Columbina.png`), pilih mode **Tight Wrap** (lebar kartu otomatis menyesuaikan 20-band siluet karakter), **Behind UI**, atau **Off**, atur `Size` (`30–220%`), `Opacity` (`10–100%`), serta ekstraksi **Dominant Color Shadow** otomatis dari siluet karakter.
+* **Text Color, Glow & Frost**: Color Picker aksen kustom, preset text glow (`Soft 35%`, `Med 65%`, `Off`), serta slider **BG**, **Dim**, dan **Glass Blur**.
+* **AI Engine Setup (`bin/setup-engine.ps1`)**: Cek status Python, FFmpeg (`bin/ffmpeg.exe` bawaan), GPU/CUDA, dan model ter-cache lewat tombol **Check**, serta instalasi otomatis 1-klik lewat **Setup AI Engine** (atau jalankan `bin/setup-engine.bat` secara manual).
+* **AI Cache Manager**: Pantau ukuran cache *Cutouts*, *Stems*, dan *Captions*, bersihkan manual via **Clear Cache** / **Open Folder**, plus pembersihan otomatis cache sementara yang berumur > 24 jam.
 
 ---
 
-### 7. 🛠️ Footer Tools & Actions
-* 🗑️ **Delete**: Menghapus layer yang sedang dipilih dari timeline.
-* 🛡️ **Lock/Unlock**: Mengunci atau membuka kunci (*toggle lock*) layer terpilih.
-* ⚙️ **Settings**: Membuka laci kustomisasi antarmuka panel.
+## Panduan Instalasi
 
----
+### 1. Unduh & Ekstrak Folder Extension
+1. Unduh file `.zip` rilis terbaru dari [Kaycee Studio Hub](https://kaycee-studio.kaycee-studio.workers.dev) atau [GitHub Releases](https://github.com/maulfx/kaycee_script/releases).
+2. Ekstrak folder extension ke direktori CEP Adobe:
+   * **Windows**:
+     ```text
+     C:\Program Files\Common Files\Adobe\CEP\extensions\Kaycee-Kit
+     ```
+     *(atau `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\Kaycee-Kit`)*
+   * **macOS**:
+     ```text
+     ~/Library/Application Support/Adobe/CEP/extensions/Kaycee-Kit
+     ```
 
-### 8. 🎨 Tampilan & Kustomisasi (Settings Drawer)
-Panel kustomisasi modern berbasis Glassmorphism:
-* **Background Media**:
-  * Pasang gambar latar belakang kustom (PNG, JPG, WebP) atau **Video Latar Belakang** (MP4 looping).
-  * Disimpan menggunakan IndexedDB di browser panel sehingga media tetap tersimpan saat After Effects ditutup dan dibuka kembali.
-* **Efek Blur & Transparansi**:
-  * **Background Blur**: Mengatur intensitas blur kaca (0 - 40px).
-  * **Dark Overlay**: Mengatur kepekatan lapisan gelap di atas background (0 - 100%).
-  * **Button Frost Blur**: Mengatur keburaman kaca tombol panel.
-* **Theme Accent Color**:
-  * Pilihan warna bebas menggunakan Color Picker atau Preset Tema:
-    * 🟣 Lavender (`#7b8fff`)
-    * 🔵 Cyber Cyan (`#00f0ff`)
-    * 🔴 Hot Pink (`#ff3b81`)
-    * 🟣 Purple Neon (`#a855f7`)
-    * 🟢 Emerald (`#10b981`)
-    * 🟡 Amber Sunset (`#f59e0b`)
-* **Reset All**: Mengembalikan seluruh preferensi visual & preset ke setelan awal.
-
----
-
-## 📥 Panduan Instalasi
-
-### 1. Salin Folder Ekstensi
-Salin folder `Kaycee-CEP` ke salah satu direktori ekstensi CEP Adobe:
-
-* **Windows (Direkomendasikan - Semua User)**:
-  ```text
-  C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\Kaycee-CEP
+### 2. Aktifkan `PlayerDebugMode` (Sekali Saja)
+* **Windows (CMD / PowerShell)**:
+  ```cmd
+  reg add "HKEY_CURRENT_USER\Software\Adobe\CSXS.10" /v PlayerDebugMode /t REG_SZ /d 1 /f
+  reg add "HKEY_CURRENT_USER\Software\Adobe\CSXS.11" /v PlayerDebugMode /t REG_SZ /d 1 /f
+  reg add "HKEY_CURRENT_USER\Software\Adobe\CSXS.12" /v PlayerDebugMode /t REG_SZ /d 1 /f
   ```
-  *atau untuk User saat ini saja:*
-  ```text
-  C:\Users\<NamaUser>\AppData\Roaming\Adobe\CEP\extensions\Kaycee-CEP
+* **macOS (Terminal)**:
+  ```bash
+  defaults write com.adobe.CSXS.10 PlayerDebugMode 1
+  defaults write com.adobe.CSXS.11 PlayerDebugMode 1
+  defaults write com.adobe.CSXS.12 PlayerDebugMode 1
   ```
 
-* **macOS**:
-  ```text
-  ~/Library/Application Support/Adobe/CEP/extensions/Kaycee-CEP
-  ```
+### 3. Buka Panel & Setup AI Engine (Opsional)
+1. Restart Adobe After Effects, lalu buka **Window → Extensions → Kaycee**.
+2. Untuk menggunakan tab **Audio AI**, **Bg Remover**, atau **Caption**, buka **Preferences (ikon gear `⚙`) → AI Engine Setup → klik `Setup AI Engine`** untuk memasang Python 3.11, paket AI (`audio-separator`, `rembg`, `faster-whisper`, `static-ffmpeg`, PyTorch CUDA/CPU), dan mengunduh model secara otomatis.
+   *(Atau jalankan ganda `bin/setup-engine.bat` untuk melihat log instalasi di Command Prompt.)*
 
 ---
 
-### 2. Aktifkan Mode Debug CEP (PlayerDebugMode)
-
-Agar Adobe After Effects mengizinkan ekstensi pihak ketiga berjalan:
-
-#### Windows:
-1. Buka **Command Prompt (CMD)** atau **PowerShell** (Run as Administrator).
-2. Jalankan perintah berikut:
-   ```cmd
-   reg add "HKEY_CURRENT_USER\Software\Adobe\CSXS.10" /v PlayerDebugMode /t REG_SZ /d 1 /f
-   reg add "HKEY_CURRENT_USER\Software\Adobe\CSXS.11" /v PlayerDebugMode /t REG_SZ /d 1 /f
-   reg add "HKEY_CURRENT_USER\Software\Adobe\CSXS.12" /v PlayerDebugMode /t REG_SZ /d 1 /f
-   ```
-
-#### macOS:
-Buka Terminal dan jalankan:
-```bash
-defaults write com.adobe.CSXS.10 PlayerDebugMode 1
-defaults write com.adobe.CSXS.11 PlayerDebugMode 1
-defaults write com.adobe.CSXS.12 PlayerDebugMode 1
-```
-
----
-
-### 3. Setup AI Audio Engine (Opsional / Sekali Saja)
-1. Buka Adobe After Effects.
-2. Buka panel melalui menu: **Window** > **Extensions** > **Kaycee**.
-3. Klik tab **🎵 Audio AI**.
-4. Klik tombol **`🚀 1-Click Engine Auto-Setup`**. Sistem akan mengunduh dan menyiapkan mesin AI secara otomatis.
-*(Atau Anda dapat langsung menjalankan file `bin/setup-engine.bat` jika ingin memantau proses instalasi melalui jendela Command Prompt).*
-
----
-
-## 📂 Struktur File Ekstensi
+## Struktur File
 
 ```text
-Kaycee-CEP/
+Kaycee-Kit/
 ├── CSXS/
-│   └── manifest.xml       # Konfigurasi ekstensi CEP, versi host AE & Node.js flags
+│   └── manifest.xml        # Konfigurasi CEP panel (com.kaycee.panel), CSXS 11 & flags Node.js
+├── assets/
+│   ├── Anime_Sky.png       # Wallpaper default panel
+│   └── Columbina.png       # Maskot karakter PNG transparan default
 ├── bin/
-│   ├── ffmpeg.exe         # Portable Standalone FFmpeg (Plug-and-play)
-│   ├── remove_bg.py       # Python AI Background Remover (u2netp & BiRefNet)
-│   ├── separate.py        # Python entry-point bridge untuk audio-separator CLI
-│   ├── setup-engine.bat   # 1-Click installer launcher (Batch file)
-│   └── setup-engine.ps1   # PowerShell automated setup script (Python & AI packages)
+│   ├── check_env.py        # Inspektor status Python, FFmpeg, GPU/CUDA & model AI ter-cache
+│   ├── ffmpeg.exe          # Binary portable FFmpeg bawaan (Windows)
+│   ├── gpu_env.py          # Helper path DLL NVIDIA CUDA & thread CPU
+│   ├── remove_bg.py        # Engine AI Background Remover (isnet-general-use & birefnet-general)
+│   ├── separate.py         # Engine AI Audio Separation (MDX-Net & BS-RoFormer) + CPU fallback
+│   ├── transcribe.py       # Engine AI Auto Caption (faster-whisper word-level timestamps)
+│   ├── setup-engine.bat    # Launcher installer 1-klik (Windows)
+│   └── setup-engine.ps1    # Script instalasi otomatis Python, CUDA/CPU runtime, FFmpeg & model
 ├── css/
-│   └── style.css          # Desain antarmuka Glassmorphism, animations & styling
+│   └── style.css           # Desain Frosted Glass, variabel tema & Tight-Wrap responsif
 ├── fonts/
-│   └── HugMeTight.ttf     # Custom title font
+│   └── HugMeTight.ttf      # Font custom judul panel
 ├── js/
-│   ├── CSInterface.js     # Library penghubung Adobe CEP dengan After Effects
-│   ├── audioSeparator.js  # Engine pemisah audio AI, process spawn & file importer
-│   ├── bgRemover.js       # Controller AI Image Cutout, process spawn & timeline align
-│   └── main.js            # Logika panel, event handlers, tab navigation, & state
+│   ├── CSInterface.js      # Bridge Adobe CEP
+│   ├── audioSeparator.js   # Controller tab Audio AI
+│   ├── autoCaption.js      # Controller tab Auto Caption & editor transkrip
+│   ├── bgRemover.js        # Controller tab Bg Remover
+│   ├── engineManager.js    # Manajer inspeksi & instalasi AI Engine di Settings
+│   └── main.js             # Logika utama Tools, Active Comp sync, Tight Wrap & Preferences
 ├── jsx/
-│   └── main.jsx           # ExtendScript backend untuk manipulasi layer & project AE
-├── index.html             # Dokumen tampilan utama panel CEP
-└── README.md              # Dokumentasi lengkap
+│   └── main.jsx            # ExtendScript host-side untuk manipulasi comp, layer & caption AE
+├── index.html              # Antarmuka utama panel
+└── README.md               # Dokumentasi proyek
 ```
 
 ---
 
-## 💡 Tips & Troubleshooting
+## Tips & Troubleshooting
 
-* **Undo Aman (`Ctrl + Z`)**: Setiap perubahan (Pre-Comp, Comp Size, FPS, dan penambahan layer stem vokal/musik) tercatat rapi di History After Effects dan dapat di-undo langsung via `Ctrl + Z`.
-* **Vokal Masih Terdengar Setelah Dipisah?**:
-  * Periksa timeline AE Anda: ekstensi mengimpor **kedua layer** (`Music` dan `Vocal`). Secara default After Effects mengaktifkan speaker kedua layer.
-  * Klik ikon speaker (**Mute**) pada layer `Vocal`, atau klik tombol **Solo** (ikon lingkaran) pada layer `Music`.
-* **Ingin Hasil Instrumental 100% Bersih?**:
-  * Gunakan opsi **👑 Studio Quality (BS-RoFormer)**. Mode ini menghasilkan pemisahan vokal dan instrumen kualitas studio tanpa ada suara vokal yang bocor (*zero bleed*).
-* **AI Image Background Remover (Bg Remover)**:
-  * Dilengkapi 2 model AI kelas atas: **✂️ Detail Quality (IS-Net DIS)** (Spesialis helaian rambut halus, bulu, kaca transparan, dan tepian rumit) dan **👑 Ultra Quality (BiRefNet Flagship)** (Model Flagship SOTA untuk objek umum, produk, studio compositing).
-  * Layer hasil potongan transparan (*cutout*) otomatis diposisikan presisi persis di atas layer asli di timeline dengan koordinat posisi, scale, anchor point, dan timing yang sama.
-* **Pembersihan Cache AI (Audio Stems & Cutout Images)**:
-  * File sementara (*temporary*) hasil pemisahan audio dan potongan gambar tersimpan di folder `Temp` sistem.
-  * Anda dapat memantau dan menghapus cache kapan saja melalui menu **Preferences (⚙️)** > **AI Temp Cache & Storage** > **Clear Temp Cache**.
-  * Panel juga otomatis membersihkan file sementara yang berumur lebih dari 24 jam saat pertama kali dibuka.
-* **Shortcut Shift**:
-  * Tombol `Pre-Comp`, `M / T`, `NULL / ADJ`, `SLD / CMRA`, dan `Fit to Comp` memiliki fungsi alternatif ketika ditekan bersamaan dengan tombol **Shift**.
+* **Undo Aman (`Ctrl + Z`)**: Seluruh operasi comp, layer, dan caption dibungkus dalam *Undo Group* After Effects.
+* **Vokal Masih Terdengar di Audio AI?**: Extension mengimpor track `Music` dan `Vocal` ke timeline; nyalakan **Solo** pada track yang diinginkan atau aktifkan opsi **Mute AE layer** untuk membisukan sumber aslinya.
+* **AI Engine Belum Terpasang / Error `ModuleNotFoundError`**: Buka **Settings (`⚙`) → AI Engine Setup → klik `Check` / `Setup AI Engine`** untuk memverifikasi Python, `cublas64_12.dll` / CUDA, FFmpeg, dan model lokal.
+* **Shortcut Shift**: Tombol `Pre-Comp`, `Decomp`, `Invert`, `M / T`, `NULL / ADJ`, `SLD / CMRA`, dan `Fit to Comp` memiliki aksi tambahan bila diklik sambil menahan **Shift**.
 
 ---
 
-## 👤 Author
-Dibuat dengan ❤️ oleh **maulfx** / **Kaycee**.
+## Author
+Dibuat oleh **maulfx / Kaycee** · [GitHub](https://github.com/maulfx/kaycee_script) · [Kaycee Studio Hub](https://kaycee-studio.kaycee-studio.workers.dev)
